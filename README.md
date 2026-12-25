@@ -219,7 +219,8 @@ and the app is **honest about it** (it never pretends an integration is active):
    server with VAPID keys. The notification centre (`/notifications`) needs only Supabase.
 
 Step by step for all of these: [DEPLOYMENT.md](DEPLOYMENT.md). What changed in each release:
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](CHANGELOG.md). Taking over development: start with the handoff in
+[docs/handoff/README.md](docs/handoff/README.md).
 
 See **Profile → Setup notes & limitations** inside the app for the same summary.
 

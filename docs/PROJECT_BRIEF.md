@@ -1,5 +1,8 @@
 === PROJECT IMPLEMENTATION BRIEF ===
 
+> **Historical document (10 Oct 2026).** Much of what it lists as "not built" has since been built.
+> For the current state, start with [docs/handoff/README.md](handoff/README.md).
+
 **[Project Name]:** Forge OS
 **[Type]:** Web App: a mobile-first Progressive Web App (installable on phone, works offline), plus a small optional Node server
 **[Tech Stack Summary]:** React 18 + TypeScript + Tailwind CSS 3 (ChaiUI design) + Vite  **+**  Node.js HTTP server (AI coach API, optional)  **+**  IndexedDB in the browser (today) / Supabase Postgres for the community (schema designed and tested, not yet wired)
