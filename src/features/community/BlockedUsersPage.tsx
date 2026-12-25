@@ -41,7 +41,7 @@ export function BlockedUsersPage() {
 
   return (
     <div className="pb-8">
-      <Link to="/profile" className="link mb-3 mt-3 inline-flex items-center gap-1.5">
+      <Link to="/profile" className="link tap mb-3 mt-3 inline-flex items-center gap-1.5">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to profile
       </Link>
       <h1 className="text-xl font-medium tracking-tight">Blocked athletes</h1>

@@ -215,8 +215,8 @@ export function LogStrengthForm({ onDone, plan, existing }: { onDone: () => void
       {exs.map((ex, ei) => (
         <div key={ei} className="card p-3 mb-3">
           <div className="flex gap-2 items-center mb-2">
-            <input className="field flex-1" placeholder="Exercise name" value={ex.name} onChange={(e) => update(ei, { name: e.target.value })} />
-            <button onClick={() => removeExercise(ei)} className="w-9 h-9 shrink-0 rounded-xl bg-surface-2 border border-line text-muted" aria-label="Remove exercise">×</button>
+            <input className="field flex-1" aria-label={`Exercise ${ei + 1} name`} placeholder="Exercise name" value={ex.name} onChange={(e) => update(ei, { name: e.target.value })} />
+            <button onClick={() => removeExercise(ei)} className="tap w-9 h-9 shrink-0 rounded-xl bg-surface-2 border border-line text-muted hover:text-bad" aria-label={`Remove ${ex.name || `exercise ${ei + 1}`}`}>×</button>
           </div>
           {ex.name && prevFor(ex.name) && <div className="text-xs text-info mb-2">↳ {prevFor(ex.name)}</div>}
           <div className="grid grid-cols-[2rem_1fr_1fr_1fr_1.75rem] gap-2 text-[10px] text-muted uppercase tracking-wide mb-1 px-0.5">
@@ -226,10 +226,10 @@ export function LogStrengthForm({ onDone, plan, existing }: { onDone: () => void
             {ex.sets.map((st, si) => (
               <div key={si} className="grid grid-cols-[2rem_1fr_1fr_1fr_1.75rem] gap-2 items-center">
                 <span className="text-xs text-muted">#{si + 1}</span>
-                <input className="field py-2 text-sm" inputMode="numeric" placeholder="reps" value={str(st.reps)} onChange={(e) => updateSet(ei, si, { reps: num(e.target.value) })} />
-                <input className="field py-2 text-sm" inputMode="decimal" placeholder="kg" value={str(st.weightKg)} onChange={(e) => updateSet(ei, si, { weightKg: num(e.target.value) })} />
-                <input className="field py-2 text-sm" inputMode="numeric" placeholder="RPE" value={str(st.rpe)} onChange={(e) => updateSet(ei, si, { rpe: num(e.target.value) })} />
-                <button className="text-muted text-sm" onClick={() => removeSet(ei, si)} aria-label="Remove set">×</button>
+                <input className="field py-2 text-sm" aria-label={`${ex.name || `Exercise ${ei + 1}`} set ${si + 1} reps`} inputMode="numeric" placeholder="reps" value={str(st.reps)} onChange={(e) => updateSet(ei, si, { reps: num(e.target.value) })} />
+                <input className="field py-2 text-sm" aria-label={`${ex.name || `Exercise ${ei + 1}`} set ${si + 1} weight in kg`} inputMode="decimal" placeholder="kg" value={str(st.weightKg)} onChange={(e) => updateSet(ei, si, { weightKg: num(e.target.value) })} />
+                <input className="field py-2 text-sm" aria-label={`${ex.name || `Exercise ${ei + 1}`} set ${si + 1} RPE`} inputMode="numeric" placeholder="RPE" value={str(st.rpe)} onChange={(e) => updateSet(ei, si, { rpe: num(e.target.value) })} />
+                <button className="tap text-muted text-sm hover:text-bad" onClick={() => removeSet(ei, si)} aria-label={`Remove set ${si + 1}`}>×</button>
               </div>
             ))}
           </div>
@@ -338,12 +338,12 @@ export function LogHyroxForm({ onDone, plan, existing }: { onDone: () => void; p
           </div>
           {s.include && (
             <div className="grid grid-cols-3 gap-2">
-              <input className="field py-2 text-sm" inputMode="numeric" placeholder="time m:ss" value={s.time} onChange={(e) => upd(i, { time: e.target.value })} />
-              <input className="field py-2 text-sm" inputMode="decimal" placeholder="load kg" value={s.loadKg} onChange={(e) => upd(i, { loadKg: e.target.value })} />
-              <input className="field py-2 text-sm" inputMode="numeric" placeholder="breaks" value={s.breaks} onChange={(e) => upd(i, { breaks: e.target.value })} />
-              <input className="field py-2 text-sm" inputMode="numeric" placeholder={isRepStation(s.station) ? 'reps' : 'dist m'} value={s.amount} onChange={(e) => upd(i, { amount: e.target.value })} />
-              <input className="field py-2 text-sm" inputMode="numeric" placeholder="RPE" value={s.rpe} onChange={(e) => upd(i, { rpe: e.target.value })} />
-              <input className="field py-2 text-sm" placeholder="note" value={s.notes} onChange={(e) => upd(i, { notes: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} time`} inputMode="numeric" placeholder="time m:ss" value={s.time} onChange={(e) => upd(i, { time: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} load in kg`} inputMode="decimal" placeholder="load kg" value={s.loadKg} onChange={(e) => upd(i, { loadKg: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} breaks`} inputMode="numeric" placeholder="breaks" value={s.breaks} onChange={(e) => upd(i, { breaks: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} ${isRepStation(s.station) ? 'reps' : 'distance in metres'}`} inputMode="numeric" placeholder={isRepStation(s.station) ? 'reps' : 'dist m'} value={s.amount} onChange={(e) => upd(i, { amount: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} RPE`} inputMode="numeric" placeholder="RPE" value={s.rpe} onChange={(e) => upd(i, { rpe: e.target.value })} />
+              <input className="field py-2 text-sm" aria-label={`${s.station} note`} placeholder="note" value={s.notes} onChange={(e) => upd(i, { notes: e.target.value })} />
             </div>
           )}
         </div>
@@ -440,13 +440,13 @@ export function LogMealForm({ onDone, existing, date: initialDate }: { onDone: (
       {(savedMatches.length > 0 || dbMatches.length > 0) && (
         <div className="card p-2 mb-3 -mt-2">
           {savedMatches.map((f) => (
-            <button key={f.id} onClick={() => fill(f)} className="w-full text-left px-2 py-2 rounded-lg hover:bg-surface-2 flex justify-between text-sm">
+            <button key={f.id} onClick={() => fill(f)} className="min-h-11 items-center w-full text-left px-2 py-2 rounded-lg lg:min-h-0 hover:bg-surface-2 flex justify-between text-sm">
               <span>{f.name} <span className="text-muted">(saved)</span></span>
               <span className="text-muted">{f.calories ?? '–'} kcal · {f.protein ?? '–'}p</span>
             </button>
           ))}
           {dbMatches.map((f) => (
-            <button key={f.name} onClick={() => fill(f)} className="w-full text-left px-2 py-2 rounded-lg hover:bg-surface-2 flex justify-between text-sm">
+            <button key={f.name} onClick={() => fill(f)} className="min-h-11 items-center w-full text-left px-2 py-2 rounded-lg lg:min-h-0 hover:bg-surface-2 flex justify-between text-sm">
               <span>{f.name}</span>
               <span className="text-muted">{f.calories} kcal · {f.protein}p</span>
             </button>
@@ -464,7 +464,7 @@ export function LogMealForm({ onDone, existing, date: initialDate }: { onDone: (
       </div>
       <Field label="Fibre (g)" optional><input className="field" inputMode="decimal" value={fiber} onChange={(e) => setFiber(e.target.value)} /></Field>
       {!existing && (
-        <label className="flex items-center gap-2 mb-3 text-sm">
+        <label className="flex min-h-11 items-center gap-2 mb-3 text-sm lg:min-h-0">
           <input type="checkbox" checked={favourite} onChange={(e) => setFavourite(e.target.checked)} /> Save as a favourite meal
         </label>
       )}
@@ -582,7 +582,7 @@ export function LogWeightForm({ onDone, existing }: { onDone: () => void; existi
         <input className="field" inputMode="decimal" value={bf} onChange={(e) => setBf(e.target.value)} />
       </Field>
       <Field label="Progress photo" optional hint="Private. Stored only on this device and never shared or included in posts.">
-        <input type="file" accept="image/*" onChange={onPhoto} className="text-sm text-muted" />
+        <input type="file" accept="image/*" onChange={onPhoto} className="min-h-11 max-w-full py-2 text-sm text-muted lg:min-h-0" />
         {photo && (
           <div className="relative mt-2">
             <img loading="lazy" decoding="async" src={photo} className="w-full rounded-xl max-h-64 object-cover" alt="Progress photo preview" />

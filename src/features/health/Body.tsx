@@ -64,7 +64,7 @@ export function Body() {
             {photos.slice(0, 12).map((r) => (
               <button key={r.id} onClick={() => setViewPhoto({ src: r.photo!, date: r.eventDate })} className="relative aspect-[3/4] rounded-xl overflow-hidden border border-line">
                 <img loading="lazy" decoding="async" src={r.photo} className="w-full h-full object-cover" alt={`Progress photo ${r.eventDate}`} />
-                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[10px] py-0.5 text-center">{fmtDate(r.eventDate, { year: undefined })}</span>
+                <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] py-0.5 text-center">{fmtDate(r.eventDate, { year: undefined })}</span>
               </button>
             ))}
           </div>
@@ -92,9 +92,9 @@ export function Body() {
                   <span className="text-xs text-muted">{fmtDate(r.eventDate)}</span>
                 </div>
                 {parts.length > 0 && <div className="text-xs text-muted mt-1">{parts.join(' · ')}</div>}
-                <div className="flex gap-3 mt-2">
-                  <button className="link" onClick={() => log('weight', { existing: r })}>Edit</button>
-                  <button className="text-muted text-xs" onClick={async () => { if (await confirmDelete(`the entry from ${fmtDate(r.eventDate)}`, r.photo ? 'The measurements and the progress photo will be removed from this device.' : undefined)) remove('body', r.id); }}>Delete</button>
+                <div className="flex gap-6 mt-2">
+                  <button className="link tap" onClick={() => log('weight', { existing: r })}>Edit</button>
+                  <button className="tap text-muted text-xs hover:text-bad" onClick={async () => { if (await confirmDelete(`the entry from ${fmtDate(r.eventDate)}`, r.photo ? 'The measurements and the progress photo will be removed from this device.' : undefined)) remove('body', r.id); }}>Delete</button>
                 </div>
               </Card>
             );

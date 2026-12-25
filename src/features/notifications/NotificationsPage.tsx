@@ -104,7 +104,7 @@ export function NotificationsPage() {
         {unread && (
           <button className="btn-outline h-9 px-3 text-sm" onClick={() => void readAll()}>Mark all read</button>
         )}
-        <button className="grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground disabled:opacity-40" onClick={() => void load()} disabled={busy} aria-label="Refresh notifications">
+        <button className="tap grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground disabled:opacity-40" onClick={() => void load()} disabled={busy} aria-label="Refresh notifications">
           <RefreshCw className={`h-4 w-4 ${busy ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
         </button>
       </header>

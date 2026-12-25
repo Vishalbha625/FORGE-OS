@@ -120,9 +120,9 @@ export function EditProfileSheet({ profile, open, onClose, onSaved }: Props) {
             </button>
           </div>
           {goals.length > 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted">
+            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
               Selected: {goals.map((g) => (
-                <button key={g} type="button" className="inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-foreground/80" onClick={() => toggleGoal(g)} aria-label={`Remove ${g}`}>
+                <button key={g} type="button" className="tap inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-foreground/80" onClick={() => toggleGoal(g)} aria-label={`Remove ${g}`}>
                   {g} <X className="h-3 w-3" aria-hidden />
                 </button>
               ))}

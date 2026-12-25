@@ -47,7 +47,12 @@ export function ProfilePage() {
   useEffect(() => {
     if (!menuOpen) return;
     const close = (e: MouseEvent) => !menuRef.current?.contains(e.target as Node) && setMenuOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector('button')?.focus();
+    };
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -137,7 +142,7 @@ export function ProfilePage() {
   };
 
   const back = (
-    <Link to="/community" className="link mb-3 mt-3 inline-flex items-center gap-1.5">
+    <Link to="/community" className="link tap mb-3 mt-3 inline-flex items-center gap-1.5">
       <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the feed
     </Link>
   );
@@ -186,7 +191,7 @@ export function ProfilePage() {
   return (
     <div className="pb-8">
       {back}
-      <section className="card p-4" aria-labelledby="profile-name">
+      <section className={`card p-4 ${menuOpen ? 'z-30' : ''}`} aria-labelledby="profile-name">
         <div className="flex items-start gap-4">
           {/* Outside the button: a control inside a control confuses screen readers. */}
           {isMe && <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => changePhoto(e.target.files?.[0])} />}
@@ -205,7 +210,7 @@ export function ProfilePage() {
               <h1 id="profile-name" className="truncate text-xl font-medium tracking-tight">{profile.display_name}</h1>
               {!isMe && (
                 <div className="relative" ref={menuRef}>
-                  <button className="grid h-8 w-8 place-items-center rounded-md text-muted hover:text-foreground" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+                  <button className="tap grid h-8 w-8 place-items-center rounded-md text-muted hover:text-foreground" aria-label="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
                     <MoreHorizontal className="h-4 w-4" aria-hidden />
                   </button>
                   {menuOpen && (

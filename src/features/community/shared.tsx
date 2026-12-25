@@ -56,7 +56,7 @@ export function Avatar({ name, path, size = 'md' }: { name: string | undefined; 
 export function ProfileRow({ profile, right }: { profile: CommunityProfile; right?: ReactNode }) {
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <Link to={`/community/profile/${profile.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+      <Link to={`/community/profile/${profile.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3">
         <Avatar name={profile.display_name} path={profile.avatar_path} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium">{profile.display_name}</span>

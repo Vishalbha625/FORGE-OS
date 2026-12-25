@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ChevronsDown, Loader2 } from 'lucide-react';
+import { ArrowUpRight, ChevronsDown, Loader2, ShieldCheck, Activity, Sparkles } from 'lucide-react';
 import { Logo } from '../../components/Layout';
-import { ThemeSwitcher } from '../../store/theme';
+import { AccentSwitcher, ThemeSwitcher } from '../../store/theme';
 import { useApp } from '../../store/AppContext';
 import { buildOnboardingRecords, INTEGRATIONS } from './onboardingRecords';
 import { useAuth } from '../../store/AuthContext';
@@ -20,13 +20,18 @@ const COMMUNITY_STEP = 8;
 
 const num = (v: string): number | undefined => (v.trim() === '' ? undefined : isNaN(Number(v)) ? undefined : Number(v));
 
+function cmToFtInObj(cm?: number): { ft: number; in: number } {
+  if (!cm) return { ft: 5, in: 11 };
+  const totalIn = Math.round(cm / 2.54);
+  return { ft: Math.floor(totalIn / 12), in: totalIn % 12 };
+}
+
 export function Onboarding() {
   const { profile: savedProfile, settings: savedSettings, saveProfile, saveSettings, regeneratePlan } = useApp();
-  // A profile that is saved but not yet onboarded stopped at the optional last step: resume there.
   const [step, setStep] = useState(() => (savedProfile && !savedProfile.onboarded ? COMMUNITY_STEP : 0));
   const draft = useMemo(() => buildDefaultProfileDraft(), []);
   const [p, setP] = useState<Partial<Profile>>(draft);
-  const [ftIn, setFtIn] = useState({ ft: 5, in: 11 });
+  const [ftIn, setFtIn] = useState(() => cmToFtInObj(draft.heightCm));
   const [best5k, setBest5k] = useState('');
   const [best10k, setBest10k] = useState('');
   const [easyPace, setEasyPace] = useState('');
@@ -56,19 +61,22 @@ export function Onboarding() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-6">
-      <header className="pt-safe flex items-center justify-between py-3">
+    <div className={`mx-auto flex min-h-screen flex-col px-4 pb-6 sm:px-6 ${step === 0 ? 'max-w-4xl' : 'max-w-xl'}`}>
+      <header className="pt-safe flex items-center justify-between py-4">
         <Logo />
-        <ThemeSwitcher />
+        <div className="flex items-center gap-1.5">
+          <AccentSwitcher compact />
+          <ThemeSwitcher />
+        </div>
       </header>
       <main className="flex flex-1 flex-col">
         {step > 0 && (
           <div className="py-3">
-            <div className="mb-2 flex items-center justify-between text-xs text-muted">
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-muted">
               <span>Step {step} of {STEPS.length - 1}</span>
-              <span>{STEPS[step]}</span>
+              <span className="text-foreground">{STEPS[step]}</span>
             </div>
-            <Bar pct={(step / (STEPS.length - 1)) * 100} height={4} label="Onboarding progress" />
+            <Bar pct={(step / (STEPS.length - 1)) * 100} height={5} tone="brand" label="Onboarding progress" />
           </div>
         )}
 
@@ -82,9 +90,9 @@ export function Onboarding() {
                 <Field label="Date of birth" optional><input type="date" className="field" value={p.dob ?? ''} onChange={(e) => set({ dob: e.target.value, age: ageFromDob(e.target.value) })} /></Field>
               </div>
               <Field label="Height" hint={`≈ ${cmToFtIn(p.heightCm)} / ${p.heightCm ?? '–'} cm`}>
-                <div className="flex gap-2 items-center">
-                  <input className="field" inputMode="numeric" value={ftIn.ft} onChange={(e) => { const ft = Number(e.target.value) || 0; setFtIn((s) => ({ ...s, ft })); set({ heightCm: ftInToCm(ft, ftIn.in) }); }} /> <span className="text-muted">ft</span>
-                  <input className="field" inputMode="numeric" value={ftIn.in} onChange={(e) => { const inch = Number(e.target.value) || 0; setFtIn((s) => ({ ...s, in: inch })); set({ heightCm: ftInToCm(ftIn.ft, inch) }); }} /> <span className="text-muted">in</span>
+                <div className="flex items-center gap-2">
+                  <input className="field" aria-label="Height, feet" inputMode="numeric" value={ftIn.ft} onChange={(e) => { const ft = Number(e.target.value) || 0; setFtIn((s) => ({ ...s, ft })); set({ heightCm: ftInToCm(ft, ftIn.in) }); }} /> <span className="text-muted">ft</span>
+                  <input className="field" aria-label="Height, inches" inputMode="numeric" value={ftIn.in} onChange={(e) => { const inch = Number(e.target.value) || 0; setFtIn((s) => ({ ...s, in: inch })); set({ heightCm: ftInToCm(ftIn.ft, inch) }); }} /> <span className="text-muted">in</span>
                 </div>
               </Field>
               <div className="grid grid-cols-2 gap-3">
@@ -100,7 +108,7 @@ export function Onboarding() {
           )}
           {step === 2 && (
             <StepWrap title="Athletic goals" desc="Pick all that apply, then pick your primary goal.">
-              <div className="flex flex-wrap gap-2 mb-4">
+              <div className="mb-4 flex flex-wrap gap-2">
                 {(Object.keys(GOAL_LABELS) as GoalKey[]).map((g) => (
                   <Chip key={g} active={(p.goals ?? []).includes(g)} onClick={() => toggleGoal(g)}>{GOAL_LABELS[g]}</Chip>
                 ))}
@@ -192,7 +200,7 @@ export function Onboarding() {
               {INTEGRATIONS.map((i) => (
                 <div key={i.key} className="card mb-2.5 flex items-center justify-between gap-3 p-3.5">
                   <div>
-                    <div className="text-sm font-medium">{i.label}</div>
+                    <div className="text-sm font-semibold">{i.label}</div>
                     <div className="text-xs text-muted">{i.provides}</div>
                   </div>
                   <span className="pill border-border text-muted">Not available yet</span>
@@ -235,13 +243,13 @@ function JoinCommunity() {
   };
   const withEmail = async () => {
     setBusy(true);
-    navigate('/signup'); // URL first, so the app opens straight on the sign-up page
+    navigate('/signup');
     await finishOnboarding();
   };
   const withGoogle = async () => {
     setBusy(true);
     await finishOnboarding();
-    const res = await signInWithGoogle(); // leaves the app on success
+    const res = await signInWithGoogle();
     if (!res.success) toast(res.error ?? 'Could not start Google sign-up.');
   };
   const skip = async () => {
@@ -273,35 +281,94 @@ function JoinCommunity() {
 
 function Welcome({ onStart }: { onStart: () => void }) {
   const [about, setAbout] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const onMove = (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setOffset({
+      x: Math.round(((e.clientX - r.left) / r.width - 0.5) * -18),
+      y: Math.round(((e.clientY - r.top) / r.height - 0.5) * -12),
+    });
+  };
+
   return (
-    <section className="flex min-h-[72vh] flex-col justify-center gap-y-3 sm:gap-y-4">
-      <AnimatedBadge>Your HYROX prep, in one place</AnimatedBadge>
-      <h1 className="text-[42px] font-semibold leading-[1.05] tracking-tight md:text-6xl">Train with a plan that knows you</h1>
-      <p className="mt-2 max-w-3xl text-base text-neutral-700 md:text-xl dark:text-neutral-400">
-        Training, running, strength, nutrition, sleep and recovery, guided by <span className="highlight">your own data</span> and nothing made up.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button className="btn-solid h-10" onClick={onStart}>
-          Start onboarding <ArrowUpRight className="-ml-1 h-4 w-4" aria-hidden />
-        </button>
-        <button className="btn-outline h-10" onClick={() => setAbout((a) => !a)} aria-expanded={about}>
-          How your data is used <ChevronsDown className="-ml-1 h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      {about && (
-        <div className="card mt-2 space-y-2 p-4 text-sm text-muted animate-rise">
-          <p>A few values from what you told us before are filled in as drafts. You confirm or change each one; nothing is assumed to be current.</p>
-          <p>Everything stays on this device unless you choose to share it. Forge OS never invents workouts, meals, sleep or measurements.</p>
+    <section
+      onMouseMove={onMove}
+      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
+      className="relative flex min-h-[78vh] flex-col justify-center py-6"
+    >
+      {/* Hairline cursor-reactive track contour illustration */}
+      <svg
+        viewBox="0 0 800 420"
+        fill="none"
+        aria-hidden
+        className="pointer-events-none absolute -inset-x-6 top-0 h-[420px] w-[calc(100%+3rem)] opacity-35 transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
+      >
+        <path d="M-40 340 C 180 310, 320 90, 840 60" stroke="currentColor" strokeWidth="1.2" className="text-brand/55" />
+        <path d="M-40 364 C 210 335, 360 120, 840 94" stroke="currentColor" strokeWidth="1" className="text-brand/30" />
+        <path d="M-40 388 C 240 360, 400 150, 840 128" stroke="currentColor" strokeWidth="1" className="text-foreground/15" />
+        <circle cx="635" cy="96" r="4" className="fill-brand" />
+        <circle cx="635" cy="96" r="14" stroke="currentColor" strokeWidth="1" className="text-brand/40" />
+      </svg>
+
+      <div className="relative z-10 space-y-4">
+        <AnimatedBadge>HYROX · Running · Strength OS</AnimatedBadge>
+        <h1 className="max-w-2xl font-montserrat text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl md:text-6xl">
+          Train with a cockpit built on <span className="text-brand">real data</span>
+        </h1>
+        <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+          A 15-week periodised hybrid plan, two-tap logging for runs, gym sets, HYROX circuits, food, and recovery, guided strictly by{' '}
+          <span className="highlight">what you actually log</span>.
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <button className="btn-solid h-11 px-6 text-sm" onClick={onStart}>
+            Start onboarding <ArrowUpRight className="-ml-1 h-4 w-4" aria-hidden />
+          </button>
+          <button className="btn-outline h-11 px-5 text-sm" onClick={() => setAbout((a) => !a)} aria-expanded={about}>
+            How your data is used <ChevronsDown className="-ml-1 h-4 w-4" aria-hidden />
+          </button>
         </div>
-      )}
+
+        {about && (
+          <div className="card mt-2 max-w-2xl space-y-2 p-4 text-sm text-muted animate-rise">
+            <p>A few values from what you told us before are filled in as drafts. You confirm or change each one; nothing is assumed to be current.</p>
+            <p>Everything stays on this device unless you choose to share it. Forge OS never invents workouts, meals, sleep or measurements.</p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-3 pt-6 sm:grid-cols-3">
+          <div className="card p-4">
+            <span className="mb-2.5 grid h-8 w-8 place-items-center rounded-xl bg-brand/15 text-brand">
+              <Activity className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="font-montserrat text-sm font-bold">15-week hybrid engine</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Base, Build, Specific, and Taper phases with planned vs. actual strictly separated.</p>
+          </div>
+          <div className="card p-4">
+            <span className="mb-2.5 grid h-8 w-8 place-items-center rounded-xl bg-good/15 text-good">
+              <ShieldCheck className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="font-montserrat text-sm font-bold">100% on-device privacy</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Health logs, sleep, and body photos stay offline in IndexedDB on your device.</p>
+          </div>
+          <div className="card p-4">
+            <span className="mb-2.5 grid h-8 w-8 place-items-center rounded-xl bg-info/15 text-info">
+              <Sparkles className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="font-montserrat text-sm font-bold">Zero-hallucination coach</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Every metric is tagged as fact, calculation, or missing, never guessed.</p>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
 
 function StepWrap({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
-    <div>
-      <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">{title}</h1>
+    <div className="card p-5 sm:p-6">
+      <h1 className="font-montserrat text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
       {desc && <p className="mb-5 mt-1.5 text-sm text-muted">{desc}</p>}
       <div className="mt-2">{children}</div>
     </div>
@@ -326,21 +393,21 @@ function Confirm({ p, supps, best5k, best10k, saving }: { p: Partial<Profile>; s
   ];
   return (
     <div>
-      <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">Confirm your profile</h1>
+      <h1 className="font-montserrat text-2xl font-bold tracking-tight sm:text-3xl">Confirm your profile</h1>
       <p className="mb-5 mt-1.5 text-sm text-muted">Check these before we build your dashboard and <span className="highlight">15-week plan</span>.</p>
-      <div className="card divide-y divide-border">
+      <div className="card divide-y divide-border/80">
         {rows.map(([k, v]) => (
           <div key={k} className="flex justify-between px-4 py-2.5 text-sm">
             <span className="text-muted">{k}</span>
-            <span className="max-w-[60%] text-right font-medium">{v}</span>
+            <span className="max-w-[60%] text-right font-semibold">{v}</span>
           </div>
         ))}
       </div>
       {saving && (
         <div className="card mt-4 flex items-center gap-3 p-5" role="status">
-          <Loader2 className="h-5 w-5 shrink-0 text-muted motion-safe:animate-spin" aria-hidden />
+          <Loader2 className="h-5 w-5 shrink-0 text-brand motion-safe:animate-spin" aria-hidden />
           <div>
-            <div className="font-medium">Building your plan</div>
+            <div className="font-semibold">Building your plan</div>
             <div className="text-xs text-muted">Generating every session through race day.</div>
           </div>
         </div>

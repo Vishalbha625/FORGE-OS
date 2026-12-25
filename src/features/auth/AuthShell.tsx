@@ -1,23 +1,28 @@
 import type { ReactNode } from 'react';
 import { Link, type Location } from 'react-router-dom';
 import { Logo } from '../../components/Layout';
-import { ThemeSwitcher } from '../../store/theme';
+import { AccentSwitcher, ThemeSwitcher } from '../../store/theme';
 
 /** Full-screen centred frame for the sign-in pages (no tab bar). */
 export function AuthShell({ title, lead, children }: { title: string; lead?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-screen max-w-sm flex-col px-4 pb-8">
-      <header className="pt-safe flex items-center justify-between py-3">
-        <Link to="/" aria-label="Back to Forge OS">
+    <div className="mx-auto flex min-h-screen max-w-md flex-col px-4 pb-8">
+      <header className="pt-safe flex items-center justify-between py-4">
+        <Link to="/" aria-label="Back to Forge OS" className="tap">
           <Logo />
         </Link>
-        <ThemeSwitcher />
+        <div className="flex items-center gap-1.5">
+          <AccentSwitcher compact />
+          <ThemeSwitcher />
+        </div>
       </header>
       <main className="flex flex-1 flex-col justify-center py-6 animate-rise">
-        <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
-        {lead && <p className="mb-6 mt-1.5 text-sm text-muted">{lead}</p>}
-        {!lead && <div className="mb-6" />}
-        {children}
+        <div className="card p-6 sm:p-7">
+          <h1 className="font-montserrat text-2xl font-bold tracking-tight">{title}</h1>
+          {lead && <p className="mb-6 mt-1.5 text-sm text-muted">{lead}</p>}
+          {!lead && <div className="mb-6" />}
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -25,7 +30,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead?: Rea
 
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
-  return <p role="alert" className="mb-4 rounded-lg border border-bad/40 px-3 py-2.5 text-sm text-bad">{message}</p>;
+  return <p role="alert" className="mb-4 rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad">{message}</p>;
 }
 
 /**

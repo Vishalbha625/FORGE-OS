@@ -19,8 +19,6 @@ export function FeedPage() {
   const [editing, setEditing] = useState<CommunityPost | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const { hasMore, loadMore } = feed;
-  // The name and photo from your community profile (it can be edited), fetched
-  // once per visit, not on every poll. Until then: the name you signed up with.
   const [me, setMe] = useState<{ name: string; avatar?: string } | null>(null);
   useEffect(() => {
     if (!userId) return;
@@ -31,7 +29,6 @@ export function FeedPage() {
     };
   }, [userId]);
 
-  // Infinite scroll: fetch the next page as the end of the list comes into view.
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !hasMore || typeof IntersectionObserver === 'undefined') return;
@@ -43,24 +40,39 @@ export function FeedPage() {
   const name = me?.name ?? myDisplayName(user);
 
   return (
-    <div className="pb-8">
-      <header className="mb-4 mt-3 flex items-center gap-3">
-        <Link to={`/community/profile/${userId}`} aria-label="Your profile" className="shrink-0">
+    <div className="mx-auto max-w-2xl pb-8">
+      <header className="mb-5 mt-1 flex items-center gap-3">
+        <Link to={`/community/profile/${userId}`} aria-label="Your profile" className="tap shrink-0">
           <Avatar name={name} path={me?.avatar} />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-medium tracking-tight">Forge OS community</h1>
-        <button className="grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground disabled:opacity-40" onClick={() => void feed.refresh()} disabled={feed.refreshing || feed.isOffline} aria-label="Refresh feed">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-montserrat text-xl font-bold tracking-tight sm:text-2xl">Community</h1>
+          <p className="text-xs text-muted">Shared sessions from your hybrid training circle</p>
+        </div>
+        <button
+          className="tap grid h-9 w-9 place-items-center rounded-xl border border-border/80 bg-secondary/50 text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground disabled:opacity-40"
+          onClick={() => void feed.refresh()}
+          disabled={feed.refreshing || feed.isOffline}
+          aria-label="Refresh feed"
+        >
           <RefreshCw className={`h-4 w-4 ${feed.refreshing ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
         </button>
-        <Link to="/community/search" className="grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground" aria-label="Search the community">
+        <Link
+          to="/community/search"
+          className="tap grid h-9 w-9 place-items-center rounded-xl border border-border/80 bg-secondary/50 text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
+          aria-label="Search the community"
+        >
           <Search className="h-4 w-4" aria-hidden />
         </Link>
+        <button className="btn-solid hidden h-9 px-3.5 text-xs sm:inline-flex" onClick={() => setComposing(true)}>
+          <Plus className="h-4 w-4" aria-hidden /> New post
+        </button>
       </header>
 
       <PushSoftAsk variant="social" />
 
       {feed.isOffline && (
-        <p role="status" className="mb-4 flex items-center gap-2 rounded-lg border border-warn/40 px-3 py-2 text-xs text-warn">
+        <p role="status" className="mb-4 flex items-center gap-2 rounded-xl border border-warn/40 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
           <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden /> You are offline. Showing cached posts.
         </p>
       )}
@@ -70,19 +82,19 @@ export function FeedPage() {
           {[0, 1, 2].map((i) => <SkeletonPost key={i} />)}
         </div>
       ) : feed.error && feed.posts.length === 0 ? (
-        <div className="py-12 text-center">
-          <p className="font-medium">The feed didn't load</p>
+        <div className="card py-12 text-center">
+          <p className="font-montserrat font-semibold">The feed didn't load</p>
           <p className="mt-1 text-sm text-muted">{feed.error}</p>
           <button className="btn-outline mt-4" onClick={() => void feed.refresh()}>Try again</button>
         </div>
       ) : feed.posts.length === 0 ? (
-        <div className="py-12 text-center">
-          <p className="font-medium">No posts yet</p>
+        <div className="card py-12 text-center">
+          <p className="font-montserrat font-semibold">No posts yet</p>
           <p className="mt-1 text-sm text-muted">Be the first to share your training.</p>
-          <button className="btn-outline mt-4" onClick={() => setComposing(true)}>New post</button>
+          <button className="btn-solid mt-4" onClick={() => setComposing(true)}>New post</button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {feed.posts.map((post) => (
             <PostCard key={post.id} post={post} currentUserId={userId} onChange={feed.upsertPost} onRemove={feed.removePost} onEdit={setEditing} />
           ))}
@@ -96,8 +108,8 @@ export function FeedPage() {
         </div>
       )}
 
-      <div className="fixed bottom-20 z-30" style={{ right: 'max(1rem, calc((100vw - 28rem) / 2 + 1rem))' }}>
-        <button className="btn-solid h-14 w-14 p-0" aria-label="New post" onClick={() => setComposing(true)}>
+      <div className="fixed bottom-20 right-4 z-30 sm:hidden">
+        <button className="btn-solid h-14 w-14 rounded-full p-0" aria-label="New post" onClick={() => setComposing(true)}>
           <Plus className="h-6 w-6" aria-hidden />
         </button>
       </div>

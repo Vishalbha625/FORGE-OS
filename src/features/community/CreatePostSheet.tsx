@@ -82,13 +82,13 @@ export function CreatePostSheet({ open, onClose, userId, onCreated }: Props) {
 
   const picker = recent.length > 0 && (
     <div className="mb-5">
-      <span className="label">Attach a recent workout <span className="ml-1 font-normal text-muted">(optional)</span></span>
+      <span className="label">Attach a recent workout <span className="ml-1.5 font-normal normal-case tracking-normal text-muted">(optional)</span></span>
       <div className="space-y-2">
         {recent.map((w) => {
           const Icon = ICONS[w.kind];
           const on = linked === w.record.id;
           return (
-            <button key={w.record.id} type="button" aria-pressed={on} onClick={() => attach(w)} className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${on ? 'border-foreground/60' : 'border-border hover:border-foreground/30'}`}>
+            <button key={w.record.id} type="button" aria-pressed={on} onClick={() => attach(w)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors ${on ? 'border-foreground/60' : 'border-border hover:border-foreground/30'}`}>
               <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{describeWorkout(w)}</span>
               <span className="shrink-0 text-xs text-muted">{w.record.eventDate === todayISO(profile?.timezone ?? DEFAULT_TZ) ? 'Today' : 'Yesterday'}</span>

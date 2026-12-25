@@ -1,6 +1,21 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { User, RefreshCw, Download, Upload } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Cpu,
+  Database,
+  Download,
+  Flag,
+  Flame,
+  Palette,
+  Pill,
+  RefreshCw,
+  Shield,
+  SlidersHorizontal,
+  Upload,
+  User,
+} from 'lucide-react';
 import { useConfirm } from '../../store/confirm';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/toast';
@@ -9,17 +24,16 @@ import { signOut } from '../../lib/authService';
 import { AppHeader } from '../../components/Layout';
 import { Card, SectionTitle, Field, Sheet, Chip, InfoNote, Segmented, Highlight, Toggle } from '../../components/ui';
 import { estimateNutrition, cmToFtIn, ageFromDob } from '../../lib/calc';
-import { fmtDate } from '../../lib/dates';
+import { fmtDate, fmtDateTimeIST } from '../../lib/dates';
 import { GOAL_LABELS, DEFAULT_SUPPLEMENTS } from '../../lib/constants';
 import type { BackupFile } from '../../db/database';
 import { calculateNextReminder, mergeReminders } from '../../lib/reminders';
-import { useTheme } from '../../store/theme';
+import { AccentSwitcher, useTheme } from '../../store/theme';
 import { PushSettings } from '../settings/PushSettings';
 import { StravaConnect } from '../settings/StravaConnect';
 import { diffKeys } from '../../lib/audit';
 import { notify } from '../../components/ReminderRunner';
 import { coachBaseUrl, coachFetch } from '../../lib/coachApi';
-import { fmtDateTimeIST } from '../../lib/dates';
 import type { Profile as P, GoalKey, Reminder, Supplement } from '../../db/types';
 
 const num = (v: string): number | undefined => (v.trim() === '' ? undefined : isNaN(Number(v)) ? undefined : Number(v));
@@ -108,166 +122,318 @@ export function Profile() {
   const importCount = pendingImport ? Object.values(pendingImport.data).reduce((a, arr) => a + (Array.isArray(arr) ? arr.length : 0), 0) : 0;
 
   return (
-    <div>
-      <AppHeader title="Profile" subtitle={<>Your details, targets and <Highlight>settings</Highlight>.</>} />
+    <div className="pb-8">
+      <AppHeader
+        title="Profile"
+        subtitle={<>Your athlete identity, targets and <Highlight>settings</Highlight>.</>}
+        right={
+          <button className="btn-outline h-9 px-3.5 text-xs" onClick={() => setEditProfile(true)}>
+            Edit profile
+          </button>
+        }
+      />
 
-      <Card>
-        <div className="flex items-center gap-3">
-          <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-secondary">
-            {profile.photo ? <img loading="lazy" decoding="async" src={profile.photo} className="h-full w-full object-cover" alt="" /> : <User className="h-5 w-5 text-muted" aria-hidden />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="font-montserrat text-lg font-semibold">{profile.displayName}</div>
-            <div className="text-xs text-muted">{profile.age ?? '–'} yrs · {cmToFtIn(profile.heightCm)} · {profile.weightKg ?? '–'} kg</div>
-            <div className="text-xs text-muted">{profile.country} · {profile.timezone}</div>
-          </div>
-          <button className="btn-ghost" onClick={() => setEditProfile(true)}>Edit</button>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {profile.goals.map((g) => (
-            <span key={g} className={`pill ${g === profile.primaryGoal ? 'border-accent/40 text-accent' : 'border-border text-muted'}`}>
-              {GOAL_LABELS[g]}{g === profile.primaryGoal ? ' (primary)' : ''}
-            </span>
-          ))}
-        </div>
-      </Card>
-
-      <CommunityAccountSection />
-
-      <SectionTitle>Race and plan</SectionTitle>
-      <Card>
-        <dl className="space-y-1.5 text-sm">
-          {([
-            ['Race', profile.raceDivision],
-            ['Race date', fmtDate(profile.raceDate)],
-            ['Training start', fmtDate(profile.trainingStartDate)],
-            ['Planned sessions', String(data.plannedWorkouts.length)],
-          ] as const).map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>
-          ))}
-        </dl>
-        <button className="btn-ghost mt-4 w-full" onClick={regenerate}>
-          <RefreshCw className="h-4 w-4" aria-hidden /> Rebuild plan
-        </button>
-      </Card>
-
-      <SectionTitle action={<button className="link" onClick={() => setEditTargets(true)}>Edit</button>}>Nutrition targets</SectionTitle>
-      <Card>
-        {profile.calorieTarget ? (
-          <dl className="grid grid-cols-4 gap-1 text-center">
-            {([
-              [profile.calorieTarget, 'kcal'],
-              [profile.proteinTarget, 'protein g'],
-              [profile.carbTarget, 'carbs g'],
-              [profile.fatTarget, 'fat g'],
-            ] as const).map(([v, l]) => (
-              <div key={l}><dd className="font-montserrat font-semibold tabular-nums">{v ?? '–'}</dd><dt className="text-[11px] text-muted">{l}</dt></div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-sm text-muted">No targets set. {est.canEstimate ? `Estimate: ${est.calories} kcal, ${est.protein} g protein.` : `Add ${est.missing.join(', ')} to get an estimate.`}</p>
-        )}
-      </Card>
-
-      <SectionTitle lead="Tap to mark which ones you currently take.">Supplements</SectionTitle>
-      <div className="flex flex-wrap gap-1.5">
-        {DEFAULT_SUPPLEMENTS.map((s) => {
-          const active = profile.supplements.some((x) => x.name === s.name && x.active);
-          return (
-            <Chip
-              key={s.name}
-              active={active}
-              onClick={async () => {
-                const exists = profile.supplements.find((x) => x.name === s.name);
-                const supps: Supplement[] = exists
-                  ? profile.supplements.map((x) => (x.name === s.name ? { ...x, active: !x.active } : x))
-                  : [...profile.supplements, { ...s }];
-                await saveProfile({ ...profile, supplements: supps });
-              }}
-            >
-              {s.name}
-            </Chip>
-          );
-        })}
-      </div>
-
-      {settings && <SettingsSection />}
-
-      <StravaConnect />
-
-      <SectionTitle lead="None are connected. They need platform APIs and your permission.">Device integrations</SectionTitle>
-      <Card className="divide-y divide-border p-0">
-        {settings?.integrations.filter((i) => i.key !== 'strava').map((i) => (
-          <div key={i.key} className="flex items-center justify-between gap-3 px-4 py-3">
-            <div>
-              <div className="text-sm font-medium">{i.label}</div>
-              <div className="text-xs text-muted">{i.provides}</div>
+      {/* Athlete Identity Hero */}
+      <Card spotlight className="mb-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-brand/40 bg-secondary shadow-brand">
+              {profile.photo ? (
+                <img loading="lazy" decoding="async" src={profile.photo} className="h-full w-full object-cover" alt="" />
+              ) : (
+                <User className="h-6 w-6 text-brand" aria-hidden />
+              )}
             </div>
-            <span className="pill border-border text-muted">Not available</span>
+            <div className="min-w-0 flex-1">
+              <div className="font-montserrat text-xl font-bold truncate">{profile.displayName}</div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+                <span>{profile.age ?? '-'} yrs</span>
+                <span>·</span>
+                <span>{cmToFtIn(profile.heightCm)}</span>
+                <span>·</span>
+                <span>{profile.weightKg ?? '-'} kg</span>
+                <span>·</span>
+                <span>{profile.country} ({profile.timezone})</span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {profile.goals.map((g) => (
+                  <span
+                    key={g}
+                    className={`pill ${
+                      g === profile.primaryGoal
+                        ? 'border-brand/40 bg-brand/12 text-brand'
+                        : 'border-border text-muted'
+                    }`}
+                  >
+                    {GOAL_LABELS[g]}{g === profile.primaryGoal ? ' (primary)' : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
-        ))}
-      </Card>
-      <div className="mt-3">
-        <InfoNote>Apple Health and Health Connect need a native app; Garmin and Fitbit need developer API access and your sign-in. Until then, data is typed in and labelled as manual, never made up.</InfoNote>
-      </div>
-
-      <EditHistory />
-
-      <SectionTitle lead={`${totalRecords} records stored on this device.`}>Data and backup</SectionTitle>
-      <Card>
-        <div className="grid grid-cols-2 gap-2">
-          <button className="btn-ghost" onClick={doExport}><Download className="h-4 w-4" aria-hidden /> Export my data</button>
-          <button className="btn-ghost" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" aria-hidden /> Import</button>
+          <button className="btn-ghost sm:hidden" onClick={() => setEditProfile(true)}>
+            Edit profile
+          </button>
         </div>
-        <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={onImportFile} aria-label="Choose a backup file" />
-        <p className="mt-2 text-xs text-muted">A JSON file of everything stored on this device: profile, settings, plan, every log and photo, and edit history. Keep it private.</p>
-        <button className="mt-3 w-full text-sm text-bad hover:underline" onClick={reset}>Erase all data</button>
       </Card>
 
-      <SectionTitle>Setup notes</SectionTitle>
-      <Card className="space-y-2 text-sm text-muted">
-        <p><b className="font-medium text-foreground">Works now, offline:</b> onboarding, the 15-week plan, all logging with edit history, analytics, the rule-based coach, your local feed, reminders while the app is open, backup and install to home screen.</p>
-        <p><b className="font-medium text-foreground">With your own setup:</b> the AI coach. Run <code>npm start</code> with an <code>ANTHROPIC_API_KEY</code>, then turn on AI coach above. The key stays on the server.</p>
-        <p><b className="font-medium text-foreground">Needs external services:</b></p>
-        <ul className="list-disc space-y-1 pl-4">
-          <li>Shared community with other athletes: a Supabase project (schema and privacy rules in <code>supabase/</code>). Health data never goes there.</li>
-          <li>Device sync for steps, sleep, heart rate and routes: the platform APIs above.</li>
-          <li>Notifications while the app is closed: the coach server with VAPID keys and a community account (see Notifications above).</li>
-          <li>Strava import: the coach server with a Strava API app and a community account. The Strava tokens stay on the server.</li>
-        </ul>
-      </Card>
+      {/* 12-column responsive layout */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+        {/* Left column: Athlete setup, targets, supplements, community, appearance, about */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* Race & plan */}
+          <Card spotlight>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                <Flag className="h-3.5 w-3.5 text-brand" aria-hidden /> Race & Plan
+              </div>
+              <span className="pill border-brand/40 bg-brand/12 text-brand">{profile.raceDivision}</span>
+            </div>
+            <dl className="space-y-2 text-sm">
+              {([
+                ['Race date', fmtDate(profile.raceDate)],
+                ['Training start', fmtDate(profile.trainingStartDate)],
+                ['Planned sessions', String(data.plannedWorkouts.length)],
+              ] as const).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3">
+                  <dt className="text-muted">{k}</dt>
+                  <dd className="font-semibold tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <button className="btn-soft mt-4 w-full text-xs" onClick={regenerate}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden /> Rebuild plan
+            </button>
+          </Card>
+
+          {/* Nutrition targets */}
+          <Card spotlight>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                <Flame className="h-3.5 w-3.5 text-brand" aria-hidden /> Nutrition Targets
+              </div>
+              <button className="link tap text-xs" onClick={() => setEditTargets(true)}>Edit</button>
+            </div>
+            {profile.calorieTarget ? (
+              <dl className="grid grid-cols-4 gap-2 text-center">
+                {([
+                  [profile.calorieTarget, 'kcal', 'text-brand'],
+                  [profile.proteinTarget, 'protein g', 'text-foreground'],
+                  [profile.carbTarget, 'carbs g', 'text-foreground'],
+                  [profile.fatTarget, 'fat g', 'text-foreground'],
+                ] as const).map(([v, l, cls]) => (
+                  <div key={l} className="rounded-xl bg-secondary/50 py-2.5 px-1">
+                    <dd className={`font-montserrat text-sm font-bold tabular-nums ${cls}`}>{v ?? '-'}</dd>
+                    <dt className="text-[10px] text-muted mt-0.5">{l}</dt>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-sm text-muted">
+                No targets set.{' '}
+                {est.canEstimate
+                  ? `Estimate: ${est.calories} kcal, ${est.protein} g protein.`
+                  : `Add ${est.missing.join(', ')} to get an estimate.`}
+              </p>
+            )}
+          </Card>
+
+          {/* Supplements */}
+          <Card>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-1">
+              <Pill className="h-3.5 w-3.5 text-brand" aria-hidden /> Supplements
+            </div>
+            <p className="text-xs text-muted mb-3">Tap to mark which ones you currently take.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {DEFAULT_SUPPLEMENTS.map((s) => {
+                const active = profile.supplements.some((x) => x.name === s.name && x.active);
+                return (
+                  <Chip
+                    key={s.name}
+                    active={active}
+                    onClick={async () => {
+                      const exists = profile.supplements.find((x) => x.name === s.name);
+                      const supps: Supplement[] = exists
+                        ? profile.supplements.map((x) => (x.name === s.name ? { ...x, active: !x.active } : x))
+                        : [...profile.supplements, { ...s }];
+                      await saveProfile({ ...profile, supplements: supps });
+                    }}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      {active && <Check className="h-3 w-3" aria-hidden />}
+                      {s.name}
+                    </span>
+                  </Chip>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Community account */}
+          <CommunityAccountSection />
+
+          {/* Appearance & Preferences */}
+          {settings && <AppearanceCard />}
+
+          {/* About */}
+          <AboutSection />
+        </div>
+
+        {/* Right column: AI Coach, Reminders & Push, Integrations, Edit History, Backup, Setup Notes */}
+        <div className="lg:col-span-7 space-y-4">
+          {settings && <AiCoachSection />}
+          {settings && <RemindersCard />}
+          <PushSettings />
+          <StravaConnect />
+
+          {/* Device integrations */}
+          <Card>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-1">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-brand" aria-hidden /> Device Integrations
+            </div>
+            <p className="text-xs text-muted mb-3">None are connected. They need platform APIs and your permission.</p>
+            <div className="divide-y divide-line rounded-xl border border-line bg-secondary/30">
+              {settings?.integrations.filter((i) => i.key !== 'strava').map((i) => (
+                <div key={i.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div>
+                    <div className="text-sm font-medium">{i.label}</div>
+                    <div className="text-xs text-muted">{i.provides}</div>
+                  </div>
+                  <span className="pill border-border text-muted shrink-0">Not available</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3">
+              <InfoNote>
+                Apple Health and Health Connect need a native app; Garmin and Fitbit need developer API access and your sign-in. Until then, data is typed in and labelled as manual, never made up.
+              </InfoNote>
+            </div>
+          </Card>
+
+          {/* Edit History */}
+          <EditHistory />
+
+          {/* Data and backup */}
+          <Card>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                <Database className="h-3.5 w-3.5 text-brand" aria-hidden /> Data & Backup
+              </div>
+              <span className="pill border-border text-muted tabular-nums">{totalRecords} records</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 mt-3">
+              <button className="btn-soft text-xs" onClick={doExport}>
+                <Download className="h-4 w-4" aria-hidden /> Export my data
+              </button>
+              <button className="btn-ghost text-xs" onClick={() => fileRef.current?.click()}>
+                <Upload className="h-4 w-4" aria-hidden /> Import backup
+              </button>
+            </div>
+            <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={onImportFile} aria-label="Choose a backup file" />
+            <p className="mt-2.5 text-xs text-muted">
+              A JSON file of everything stored on this device: profile, settings, plan, every log and photo, and edit history. Keep it private.
+            </p>
+            <div className="mt-3 pt-3 border-t border-line flex justify-end">
+              <button className="tap text-xs font-medium text-bad hover:underline" onClick={reset}>
+                Erase all data on this device
+              </button>
+            </div>
+          </Card>
+
+          {/* Setup notes */}
+          <Card className="space-y-2 text-xs text-muted leading-relaxed">
+            <div className="text-xs font-semibold uppercase tracking-wider text-foreground">Setup Notes</div>
+            <p>
+              <b className="font-semibold text-foreground">Works now, offline:</b> onboarding, the 15-week plan, all logging with edit history, analytics, the rule-based coach, your local feed, reminders while the app is open, backup and install to home screen.
+            </p>
+            <p>
+              <b className="font-semibold text-foreground">With your own setup:</b> the AI coach. Run <code>npm start</code> with an <code>ANTHROPIC_API_KEY</code>, then turn on AI coach above. The key stays on the server.
+            </p>
+            <p><b className="font-semibold text-foreground">Needs external services:</b></p>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>Shared community with other athletes: a Supabase project (schema and privacy rules in <code>supabase/</code>). Health data never goes there.</li>
+              <li>Device sync for steps, sleep, heart rate and routes: the platform APIs above.</li>
+              <li>Notifications while the app is closed: the coach server with VAPID keys and a community account (see Notifications above).</li>
+              <li>Strava import: the coach server with a Strava API app and a community account. The Strava tokens stay on the server.</li>
+            </ul>
+          </Card>
+        </div>
+      </div>
 
       <Sheet open={!!pendingImport} onClose={() => setPendingImport(null)} title="Import backup">
         <p className="text-sm text-muted">
           This backup holds {importCount} records{pendingImport?.exportedAt ? `, exported ${fmtDateTimeIST(pendingImport.exportedAt)}` : ''}.
         </p>
         <div className="mt-4 space-y-2">
-          <button className="btn-solid w-full" onClick={() => runImport('merge')}>Merge with my data</button>
+          <button className="btn-primary w-full" onClick={() => runImport('merge')}>Merge with my data</button>
           <p className="text-xs text-muted">Recommended. Adds new records and takes newer versions; nothing is duplicated and newer local edits are kept.</p>
           <button className="btn-ghost mt-2 w-full !text-bad" onClick={() => runImport('replace')}>Replace my data</button>
         </div>
       </Sheet>
-      <AboutSection />
 
-      <Sheet open={editProfile} onClose={() => setEditProfile(false)} title="Edit profile"><EditProfileForm onDone={() => setEditProfile(false)} /></Sheet>
-      <Sheet open={editTargets} onClose={() => setEditTargets(false)} title="Edit nutrition targets"><EditTargetsForm onDone={() => setEditTargets(false)} /></Sheet>
+      <Sheet open={editProfile} onClose={() => setEditProfile(false)} title="Edit profile">
+        <EditProfileForm onDone={() => setEditProfile(false)} />
+      </Sheet>
+      <Sheet open={editTargets} onClose={() => setEditTargets(false)} title="Edit nutrition targets">
+        <EditTargetsForm onDone={() => setEditTargets(false)} />
+      </Sheet>
     </div>
+  );
+}
+
+function AppearanceCard() {
+  const { settings, saveSettings } = useApp();
+  const { theme, toggle } = useTheme();
+  if (!settings) return null;
+
+  return (
+    <Card spotlight className="space-y-4">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+        <Palette className="h-3.5 w-3.5 text-brand" aria-hidden /> Appearance & Units
+      </div>
+      <div>
+        <div className="text-xs font-medium text-foreground/80 mb-1.5">Theme</div>
+        <Segmented
+          label="Theme"
+          value={theme}
+          onChange={(v) => v !== theme && toggle()}
+          options={[
+            { value: 'dark', label: 'Dark' },
+            { value: 'light', label: 'Light' },
+          ]}
+        />
+      </div>
+      <div>
+        <div className="text-xs font-medium text-foreground/80 mb-1.5">Accent style</div>
+        <AccentSwitcher />
+      </div>
+      <div>
+        <div className="text-xs font-medium text-foreground/80 mb-1.5">Water serving size</div>
+        <Segmented
+          value={String(settings.waterServingMl)}
+          onChange={(v) => saveSettings({ ...settings, waterServingMl: Number(v) })}
+          options={[
+            { value: '200', label: '200ml' },
+            { value: '250', label: '250ml' },
+            { value: '330', label: '330ml' },
+            { value: '500', label: '500ml' },
+          ]}
+        />
+      </div>
+    </Card>
   );
 }
 
 function AboutSection() {
   return (
-    <>
-      <SectionTitle>About</SectionTitle>
-      <Card className="space-y-1 text-sm text-muted">
-        <div className="flex justify-between gap-3">
-          <span>Forge OS</span>
-          <span className="tabular-nums text-foreground">Version {__APP_VERSION__}</span>
-        </div>
-        <p>Built by Vishal Bhardwaj for hybrid athletes. Your health data stays on this device.</p>
-        <p className="text-xs">Icons by Lucide. Charts by Recharts.</p>
-      </Card>
-    </>
+    <Card className="space-y-1.5 text-xs text-muted">
+      <div className="flex justify-between gap-3 text-sm">
+        <span className="font-montserrat font-bold text-foreground">Forge OS</span>
+        <span className="pill border-border tabular-nums text-foreground">v{__APP_VERSION__}</span>
+      </div>
+      <p>Built by Vishal Bhardwaj for hybrid athletes. Your health data stays on this device.</p>
+      <p className="text-[11px]">Icons by Lucide. Charts by Recharts.</p>
+    </Card>
   );
 }
 
@@ -277,26 +443,44 @@ function EditHistory() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const shown = open ? audit.slice(0, 100) : audit.slice(0, 5);
   return (
-    <>
-      <SectionTitle action={audit.length > 5 ? <button className="link" onClick={() => setOpen((o) => !o)}>{open ? 'Show less' : `Show all (${audit.length})`}</button> : undefined}>Edit history</SectionTitle>
-      <Card className="mb-3">
+    <div>
+      <SectionTitle
+        action={
+          audit.length > 5 ? (
+            <button className="link tap text-xs" onClick={() => setOpen((o) => !o)}>
+              {open ? 'Show less' : `Show all (${audit.length})`}
+            </button>
+          ) : undefined
+        }
+      >
+        Edit history
+      </SectionTitle>
+      <Card>
         {audit.length === 0 ? (
-          <div className="text-sm text-muted">No edits or deletions yet. When you change or delete a logged record, the before/after is kept here.</div>
+          <div className="text-sm text-muted">
+            No edits or deletions yet. When you change or delete a logged record, the before/after is kept here.
+          </div>
         ) : (
           <div className="divide-y divide-line">
             {shown.map((a) => {
               const changed = a.action === 'update' ? diffKeys(a.before, a.after) : [];
               return (
-                <button key={a.id} className="w-full text-left py-2 first:pt-0 last:pb-0" onClick={() => setExpanded((e) => (e === a.id ? null : a.id))}>
+                <button
+                  key={a.id}
+                  className="w-full text-left py-2.5 first:pt-0 last:pb-0"
+                  onClick={() => setExpanded((e) => (e === a.id ? null : a.id))}
+                >
                   <div className="flex justify-between gap-2 text-sm">
-                    <span className={a.action === 'delete' ? 'text-bad' : ''}>{a.summary}</span>
-                    <span className="text-[11px] text-muted shrink-0">{fmtDateTimeIST(a.at)}</span>
+                    <span className={a.action === 'delete' ? 'text-bad font-medium' : 'font-medium'}>{a.summary}</span>
+                    <span className="text-[11px] text-muted shrink-0 tabular-nums">{fmtDateTimeIST(a.at)}</span>
                   </div>
-                  {changed.length > 0 && <div className="text-[11px] text-muted">changed: {changed.join(', ')}</div>}
+                  {changed.length > 0 && <div className="text-[11px] text-muted mt-0.5">changed: {changed.join(', ')}</div>}
                   {expanded === a.id && (
-                    <pre className="text-[10px] text-muted bg-surface-2 rounded-lg p-2 mt-1 overflow-x-auto whitespace-pre-wrap break-all">
+                    <pre className="text-[10px] text-muted bg-secondary/60 rounded-lg p-2.5 mt-1.5 overflow-x-auto whitespace-pre-wrap break-all">
                       {a.action === 'update'
-                        ? changed.map((k) => `${k}: ${JSON.stringify((a.before as Record<string, unknown>)?.[k])} → ${JSON.stringify((a.after as Record<string, unknown>)?.[k])}`).join('\n')
+                        ? changed
+                            .map((k) => `${k}: ${JSON.stringify((a.before as Record<string, unknown>)?.[k])} -> ${JSON.stringify((a.after as Record<string, unknown>)?.[k])}`)
+                            .join('\n')
                         : JSON.stringify(a.before, null, 1)}
                     </pre>
                   )}
@@ -306,7 +490,7 @@ function EditHistory() {
           </div>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -325,32 +509,36 @@ function CommunityAccountSection() {
   };
 
   return (
-    <>
-      <SectionTitle>Community account</SectionTitle>
-      <Card>
-        {!isSupabaseAvailable ? (
-          <p className="text-sm text-muted">Community sign-in isn't set up on this app yet.</p>
-        ) : loading ? (
-          <p className="text-sm text-muted motion-safe:animate-pulse" role="status">Checking sign-in</p>
-        ) : isAuthenticated ? (
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="truncate text-sm font-medium">Signed in as {user?.email ?? 'your account'}</div>
-              <div className="text-xs text-muted">Signing out keeps all your health data on this device.</div>
-            </div>
-            <button className="btn-ghost shrink-0" onClick={doSignOut} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>
+    <Card>
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted mb-3">
+        <Shield className="h-3.5 w-3.5 text-brand" aria-hidden /> Community Account
+      </div>
+      {!isSupabaseAvailable ? (
+        <p className="text-sm text-muted">Community sign-in isn't set up on this app yet.</p>
+      ) : loading ? (
+        <p className="text-sm text-muted motion-safe:animate-pulse" role="status">Checking sign-in</p>
+      ) : isAuthenticated ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{user?.email ?? 'Signed in'}</div>
+            <div className="text-xs text-muted">Signing out keeps all your health data on this device.</div>
           </div>
-        ) : (
-          <Link to="/login" state={{ from: '/community' }} className="link">Sign in to join the community</Link>
-        )}
-        {isSupabaseAvailable && !loading && isAuthenticated && (
-          <div className="mt-3 flex gap-4 border-t border-border pt-3">
-            <Link to={`/community/profile/${user?.id ?? ''}`} className="link">Your community profile</Link>
-            <Link to="/community/blocked" className="link">Blocked users</Link>
-          </div>
-        )}
-      </Card>
-    </>
+          <button className="btn-ghost shrink-0 text-xs" onClick={doSignOut} disabled={busy}>
+            {busy ? 'Signing out...' : 'Sign out'}
+          </button>
+        </div>
+      ) : (
+        <Link to="/login" state={{ from: '/community' }} className="btn-soft w-full text-xs">
+          Sign in to join the community
+        </Link>
+      )}
+      {isSupabaseAvailable && !loading && isAuthenticated && (
+        <div className="mt-3 flex gap-4 border-t border-line pt-3 text-xs">
+          <Link to={`/community/profile/${user?.id ?? ''}`} className="link tap">Your community profile</Link>
+          <Link to="/community/blocked" className="link tap">Blocked users</Link>
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -376,7 +564,7 @@ function AiCoachSection() {
   };
 
   const check = async () => {
-    setStatus('Checking');
+    setStatus('Checking...');
     const where = coachBaseUrl(settings) || 'this site';
     try {
       const res = await coachFetch(settings, '/api/health');
@@ -389,42 +577,64 @@ function AiCoachSection() {
       }
       setStatus(parts.join(' · '));
     } catch {
-      setStatus(`Couldn't reach a coach server at ${where}. Check the URL, that the server is running, and that its ALLOWED_ORIGINS includes this site (${window.location.origin}).`);
+      setStatus(`Couldn't reach a coach server at ${where}. Check the URL, that the server is running, and that its ALLOWED_ORIGINS includes this site (${window.location.origin}). A server other than the default must also be listed under connect-src in vercel.json.`);
     }
   };
 
   return (
-    <>
-      <SectionTitle>AI coach</SectionTitle>
-      <Card>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-sm font-medium">Use AI for coach answers</div>
-            <div className="text-xs text-muted">Off: the rule-based coach answers on this device. On: your question and a 4-week summary of your logs (no photos) go to your Forge OS coach server, which calls Anthropic's API.</div>
-          </div>
-          <Toggle on={on} label="AI coach" onClick={() => saveSettings({ ...settings, aiCoachEnabled: !on })} />
+    <Card spotlight>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+          <Cpu className="h-3.5 w-3.5 text-brand" aria-hidden /> AI Coach
         </div>
-        <div className="mt-4 border-t border-border pt-4">
-          <Field label="Coach server URL" optional hint="Leave empty when the app and server run together (npm start). For a separate server, e.g. https://forge-coach.onrender.com">
-            <input className="field" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={import.meta.env.VITE_COACH_URL || 'Same as this site'} autoCapitalize="off" autoCorrect="off" />
-          </Field>
-          <Field label="Access token" optional hint="Only if the server sets COACH_ACCESS_TOKEN. Stored on this device only.">
-            <input className="field" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn-ghost" onClick={saveConnection} disabled={!dirty}>Save</button>
-            <button className="btn-ghost" onClick={check}>Check coach server</button>
+        <span className={`pill ${on ? 'border-brand/40 bg-brand/12 text-brand' : 'border-border text-muted'}`}>
+          {on ? 'Enabled' : 'Off'}
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-medium">Use AI for coach answers</div>
+          <div className="text-xs text-muted mt-0.5">
+            Off: the rule-based coach answers on this device. On: your question and a 4-week summary of your logs (no photos) go to your Forge OS coach server.
           </div>
-          {status && <p className="mt-2 text-xs text-muted" role="status">{status}</p>}
         </div>
-      </Card>
-    </>
+        <Toggle on={on} label="AI coach" onClick={() => saveSettings({ ...settings, aiCoachEnabled: !on })} />
+      </div>
+      <div className="mt-4 border-t border-line pt-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Coach server URL" optional hint="Empty when app and server run together.">
+            <input
+              className="field"
+              inputMode="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder={import.meta.env.VITE_COACH_URL || 'Same as this site'}
+              autoCapitalize="off"
+              autoCorrect="off"
+            />
+          </Field>
+          <Field label="Access token" optional hint="Stored on this device only.">
+            <input
+              className="field"
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 mt-1">
+          <button className="btn-primary text-xs" onClick={saveConnection} disabled={!dirty}>Save connection</button>
+          <button className="btn-ghost text-xs" onClick={check}>Check coach server</button>
+        </div>
+        {status && <p className="mt-2.5 rounded-xl bg-secondary/50 px-3 py-2 text-xs text-muted" role="status">{status}</p>}
+      </div>
+    </Card>
   );
 }
 
-function SettingsSection() {
+function RemindersCard() {
   const { settings, saveSettings, profile } = useApp();
-  const { theme, toggle } = useTheme();
   const toast = useToast();
   const [perm, setPerm] = useState<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   if (!settings) return null;
@@ -462,62 +672,65 @@ function SettingsSection() {
   };
 
   return (
-    <>
-      <SectionTitle>Appearance</SectionTitle>
-      <Card className="mb-3">
-        <Segmented
-          label="Theme"
-          value={theme}
-          onChange={(v) => v !== theme && toggle()}
-          options={[
-            { value: 'dark', label: 'Dark' },
-            { value: 'light', label: 'Light' },
-          ]}
-        />
-      </Card>
-      <SectionTitle>Reminders</SectionTitle>
-      <Card className="mb-3">
+    <Card>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+          <Bell className="h-3.5 w-3.5 text-brand" aria-hidden /> Reminders
+        </div>
+        <button className="link tap text-xs" onClick={test}>Send test</button>
+      </div>
+      <div className="divide-y divide-line">
         {reminders.map((r) => {
           const next = r.enabled ? nextLabel(r.key) : undefined;
           return (
-            <div key={r.key} className="border-b border-line py-2 last:border-0">
+            <div key={r.key} className="py-2.5 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-sm">{r.label}</div>
+                  <div className="text-sm font-medium">{r.label}</div>
                   {next && <div className="text-[11px] text-muted">Next: {next}</div>}
                 </div>
                 <div className="flex items-center gap-2">
-                  {r.enabled && r.key !== 'meal' && <input type="time" value={r.time ?? '08:00'} onChange={(e) => setTime(r.key, e.target.value)} className="bg-surface-2 border border-line rounded-lg px-2 py-1 text-xs" aria-label={`${r.label} ${r.key === 'water' ? 'start time' : 'time'}`} />}
+                  {r.enabled && r.key !== 'meal' && (
+                    <input
+                      type="time"
+                      value={r.time ?? '08:00'}
+                      onChange={(e) => setTime(r.key, e.target.value)}
+                      className="min-h-11 bg-secondary/60 border border-line rounded-lg px-2 py-1 text-xs lg:min-h-0"
+                      aria-label={`${r.label} ${r.key === 'water' ? 'start time' : 'time'}`}
+                    />
+                  )}
                   <Toggle on={r.enabled} label={r.label} onClick={() => toggleReminder(r.key)} />
                 </div>
               </div>
               {r.enabled && r.key === 'meal' && (
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {(r.times ?? []).map((t, i) => (
-                    <input key={i} type="time" value={t} onChange={(e) => setMealTime(i, e.target.value)} className="bg-surface-2 border border-line rounded-lg px-2 py-1 text-xs" aria-label={`${['Breakfast', 'Lunch', 'Dinner'][i] ?? 'Meal'} reminder time`} />
+                    <input
+                      key={i}
+                      type="time"
+                      value={t}
+                      onChange={(e) => setMealTime(i, e.target.value)}
+                      className="min-h-11 bg-secondary/60 border border-line rounded-lg px-2 py-1 text-xs lg:min-h-0"
+                      aria-label={`${['Breakfast', 'Lunch', 'Dinner'][i] ?? 'Meal'} reminder time`}
+                    />
                   ))}
                 </div>
               )}
             </div>
           );
         })}
-        <div className="grid grid-cols-2 gap-3 mt-3">
-          <Field label="Quiet from" optional><input type="time" className="field py-2" value={qh.start} onChange={(e) => setQuiet({ start: e.target.value })} /></Field>
-          <Field label="Quiet until" optional><input type="time" className="field py-2" value={qh.end} onChange={(e) => setQuiet({ end: e.target.value })} /></Field>
-        </div>
-        <div className="flex items-center justify-between text-xs mb-2">
-          <span className="text-muted">Notification permission: <b className="text-text">{perm}</b></span>
-          <button className="link" onClick={test}>Send test</button>
-        </div>
-        <InfoNote>Reminders fire while Forge OS is open (in a tab or the installed app). With notifications on (below), they also arrive when it's closed. "Workout" and "Missing log" reminders only fire on days with an unlogged planned session. Water repeats every 2 hours from its start time until an hour before bedtime.</InfoNote>
-      </Card>
-      <PushSettings />
-      <AiCoachSection />
-      <SectionTitle>Water serving size</SectionTitle>
-      <Card className="mb-3">
-        <Segmented value={String(settings.waterServingMl)} onChange={(v) => saveSettings({ ...settings, waterServingMl: Number(v) })} options={[{ value: '200', label: '200ml' }, { value: '250', label: '250ml' }, { value: '330', label: '330ml' }, { value: '500', label: '500ml' }]} />
-      </Card>
-    </>
+      </div>
+      <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-line">
+        <Field label="Quiet from" optional><input type="time" className="field py-2" value={qh.start} onChange={(e) => setQuiet({ start: e.target.value })} /></Field>
+        <Field label="Quiet until" optional><input type="time" className="field py-2" value={qh.end} onChange={(e) => setQuiet({ end: e.target.value })} /></Field>
+      </div>
+      <div className="text-xs text-muted mb-2.5">
+        Notification permission: <b className="text-foreground">{perm}</b>
+      </div>
+      <InfoNote>
+        Reminders fire while Forge OS is open (in a tab or the installed app). With notifications on (below), they also arrive when it's closed. "Workout" and "Missing log" reminders only fire on days with an unlogged planned session. Water repeats every 2 hours from its start time until an hour before bedtime.
+      </InfoNote>
+    </Card>
   );
 }
 
@@ -583,7 +796,7 @@ function EditTargetsForm({ onDone }: { onDone: () => void }) {
         <Card className="mb-3">
           <div className="text-sm font-semibold mb-1">Suggested (estimate)</div>
           <div className="text-xs text-muted mb-2">{est.calories} kcal · {est.protein}p · {est.carbs}c · {est.fat}f</div>
-          <button className="btn-ghost w-full py-2 text-sm" onClick={() => set({ calorieTarget: est.calories, proteinTarget: est.protein, carbTarget: est.carbs, fatTarget: est.fat })}>Use estimate</button>
+          <button className="btn-soft w-full py-2 text-xs" onClick={() => set({ calorieTarget: est.calories, proteinTarget: est.protein, carbTarget: est.carbs, fatTarget: est.fat })}>Use estimate</button>
           <div className="mt-2 text-[11px] text-muted">{est.rationale.join(' ')}</div>
         </Card>
       )}

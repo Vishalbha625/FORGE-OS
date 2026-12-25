@@ -51,7 +51,7 @@ export function PushSoftAsk({ variant }: { variant: keyof typeof COPY }) {
           <p className="mt-0.5 text-sm text-muted">{COPY[variant].body}</p>
           <div className="mt-3 flex items-center gap-4">
             <button className="btn-soft" onClick={yes} disabled={busy}>{busy ? 'Turning on…' : 'Enable'}</button>
-            <button className="link text-sm" onClick={notNow}>Not now</button>
+            <button className="link tap text-sm" onClick={notNow}>Not now</button>
           </div>
         </div>
       </div>

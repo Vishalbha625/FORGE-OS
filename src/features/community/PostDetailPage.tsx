@@ -165,7 +165,7 @@ export function PostDetailPage() {
   };
 
   const back = (
-    <Link to="/community" className="link mb-3 mt-3 inline-flex items-center gap-1.5">
+    <Link to="/community" className="link tap mb-3 mt-3 inline-flex items-center gap-1.5">
       <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the feed
     </Link>
   );
@@ -227,7 +227,7 @@ export function PostDetailPage() {
                 <p className={`whitespace-pre-line text-sm ${c.state ? 'text-muted' : ''}`}>{c.body}</p>
               </div>
               {c.author_id === userId && c.state !== 'sending' && (
-                <button className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted hover:text-bad" aria-label="Delete comment" onClick={() => removeComment(c)}>
+                <button className="tap grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted hover:text-bad" aria-label="Delete comment" onClick={() => removeComment(c)}>
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 </button>
               )}
@@ -240,7 +240,7 @@ export function PostDetailPage() {
           </div>
         )}
         {cursor && !commentsLoading && (
-          <button className="link mt-3" onClick={() => void loadComments(cursor)}>Show more comments</button>
+          <button className="link tap mt-3" onClick={() => void loadComments(cursor)}>Show more comments</button>
         )}
       </section>
 

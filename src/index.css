@@ -1,9 +1,7 @@
 /*
- * ChaiUI theme for Forge OS (Tailwind 3 port of
- * design/chaiui/references/tokens.css).
- * Dark is the default: index.html puts class="dark" on <html> unless the
- * athlete picked light. Colour tokens are oklch channels so Tailwind's
- * opacity modifiers (bg-background/60) work.
+ * Forge OS: Athletic OS Design System
+ * High-contrast dark cockpit by default, crisp elevated light mode,
+ * cursor-reactive hairline surfaces, and instant accent style presets.
  */
 @tailwind base;
 @tailwind components;
@@ -11,46 +9,132 @@
 
 @layer base {
   :root {
-    --radius: 0.625rem;
-    --background: 1 0 0;
-    --foreground: 0.145 0 0;
+    --radius: 0.75rem;
+    --background: 0.968 0.004 250;
+    --foreground: 0.145 0.012 260;
     --card: 1 0 0;
-    --primary: 0.205 0 0;
+    --primary: 0.175 0.014 260;
     --primary-foreground: 0.985 0 0;
-    --secondary: 0.97 0 0;
-    --muted-foreground: 0.556 0 0;
-    --border-c: 0.922 0 0;
-    --brand: 0.666 0.179 58.318;
-    --highlight: 0.476 0.114 61.907; /* yellow-800 */
-    --good: 0.527 0.154 150.069; /* green-700 */
-    --warn: 0.554 0.135 66.442; /* yellow-700 */
-    --bad: 0.577 0.245 27.325; /* red-600 */
-    --special: 0.496 0.265 301.924; /* purple-700 */
-    --card-edge: rgb(120 53 15 / 0.15); /* amber-900/15 */
-    --card-edge-hover: rgb(120 53 15 / 0.3);
-    --card-fill: rgb(255 255 255 / 0.7);
+    --secondary: 0.935 0.006 250;
+    --muted-foreground: 0.48 0.012 260;
+    --border-c: 0.885 0.008 250;
+
+    /* Default accent: Forge Ember */
+    --brand: 0.575 0.205 38;
+    --brand-foreground: 0.99 0 0;
+    --highlight: 0.56 0.19 38;
+
+    /* Telemetry semantic palette */
+    --good: 0.54 0.175 152;
+    --warn: 0.62 0.165 72;
+    --bad: 0.57 0.22 22;
+    --special: 0.54 0.21 290;
+    --water: 0.56 0.165 235;
+
+    /* The same colours as text: dark enough to read on tinted surfaces (4.5:1) */
+    --brand-ink: 0.51 0.19 38;
+    --good-ink: 0.455 0.15 152;
+    --warn-ink: 0.5 0.13 72;
+    --bad-ink: 0.49 0.2 22;
+    --special-ink: 0.51 0.21 290;
+    --water-ink: 0.47 0.14 235;
+
+    /* Surface & depth tokens */
+    --card-edge: rgb(15 23 42 / 0.09);
+    --card-edge-hover: rgb(15 23 42 / 0.18);
+    --card-fill: rgb(255 255 255 / 0.96);
+    --card-inset: inset 0 1px 0 0 rgb(255 255 255 / 0.9);
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.08);
+    --shadow-card-hover: 0 4px 12px rgb(15 23 42 / 0.06), 0 16px 32px -12px rgb(15 23 42 / 0.12);
+    --shadow-brand: 0 8px 24px -6px oklch(var(--brand) / 0.35);
+    --spotlight-color: oklch(var(--brand) / 0.08);
     color-scheme: light;
   }
 
   .dark {
-    --background: 0.145 0 0;
-    --foreground: 0.985 0 0;
-    --card: 0.205 0 0;
-    --primary: 0.922 0 0;
-    --primary-foreground: 0.205 0 0;
-    --secondary: 0.269 0 0;
-    --muted-foreground: 0.708 0 0;
-    --border-c: 0.27 0 0; /* white/10 over the dark background */
-    --brand: 0.75 0.183 55.934;
-    --highlight: 0.954 0.038 75.164; /* orange-100 */
-    --good: 0.792 0.209 151.711; /* green-400 */
-    --warn: 0.852 0.199 91.936; /* yellow-400 */
-    --bad: 0.704 0.191 22.216; /* red-400 */
-    --special: 0.827 0.119 306.383; /* purple-300 */
-    --card-edge: rgb(255 247 237 / 0.15); /* orange-50/15 */
-    --card-edge-hover: rgb(255 247 237 / 0.3);
-    --card-fill: rgb(0 0 0 / 0.1);
+    --background: 0.125 0.007 260;
+    --foreground: 0.975 0.004 260;
+    --card: 0.175 0.009 260;
+    --primary: 0.96 0.004 260;
+    --primary-foreground: 0.14 0.008 260;
+    --secondary: 0.225 0.011 260;
+    --muted-foreground: 0.67 0.012 260;
+    --border-c: 0.265 0.012 260;
+
+    /* Default accent: Forge Ember */
+    --brand: 0.68 0.215 38;
+    --brand-foreground: 0.12 0.01 30;
+    --highlight: 0.78 0.16 55;
+
+    /* Telemetry semantic palette */
+    --good: 0.76 0.195 152;
+    --warn: 0.82 0.175 82;
+    --bad: 0.68 0.21 20;
+    --special: 0.74 0.175 292;
+    --water: 0.75 0.155 230;
+
+    --brand-ink: var(--brand);
+    --good-ink: var(--good);
+    --warn-ink: var(--warn);
+    --bad-ink: var(--bad);
+    --special-ink: var(--special);
+    --water-ink: var(--water);
+
+    /* Surface & depth tokens */
+    --card-edge: rgb(255 255 255 / 0.09);
+    --card-edge-hover: rgb(255 255 255 / 0.2);
+    --card-fill: oklch(0.175 0.009 260 / 0.92);
+    --card-inset: inset 0 1px 0 0 rgb(255 255 255 / 0.06);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 30px -14px rgb(0 0 0 / 0.65);
+    --shadow-card-hover: 0 4px 16px rgb(0 0 0 / 0.45), 0 20px 40px -16px rgb(0 0 0 / 0.75);
+    --shadow-brand: 0 10px 28px -6px oklch(var(--brand) / 0.42);
+    --spotlight-color: oklch(var(--brand) / 0.13);
     color-scheme: dark;
+  }
+
+  /* Hallmark style presets: switch the entire OS vibe in one click */
+  html[data-accent='volt'] {
+    --brand: 0.62 0.18 135;
+    --brand-foreground: 0.12 0.02 135;
+    --highlight: 0.51 0.155 135;
+    --brand-ink: 0.48 0.15 135;
+  }
+  html.dark[data-accent='volt'] {
+    --brand: 0.84 0.21 128;
+    --brand-foreground: 0.14 0.02 130;
+    --highlight: 0.88 0.17 128;
+    --brand-ink: var(--brand);
+  }
+
+  html[data-accent='cobalt'] {
+    --brand: 0.55 0.21 255;
+    --brand-foreground: 0.99 0 0;
+    --highlight: 0.52 0.19 255;
+    --brand-ink: 0.485 0.19 255;
+  }
+  html.dark[data-accent='cobalt'] {
+    --brand: 0.68 0.19 250;
+    --brand-foreground: 0.11 0.015 255;
+    --highlight: 0.78 0.14 245;
+    --brand-ink: var(--brand);
+  }
+
+  html[data-accent='mono'] {
+    --brand: 0.22 0 0;
+    --brand-foreground: 0.99 0 0;
+    --highlight: 0.35 0 0;
+    --brand-ink: var(--brand);
+  }
+  html.dark[data-accent='mono'] {
+    --brand: 0.95 0 0;
+    --brand-foreground: 0.12 0 0;
+    --highlight: 0.92 0 0;
+    --brand-ink: var(--brand);
+  }
+
+  /* Keep a focused control clear of the sticky header and the bottom nav. */
+  html {
+    scroll-padding: 5rem 0 6rem;
   }
 
   html,
@@ -64,6 +148,8 @@
     margin: 0;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
+    background-image: radial-gradient(ellipse 80% 45% at 50% -10%, oklch(var(--brand) / 0.07), transparent 65%);
+    background-attachment: fixed;
   }
 
   * {
@@ -78,7 +164,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid oklch(var(--foreground) / 0.4);
+    outline: 2px solid oklch(var(--brand) / 0.8);
     outline-offset: 2px;
   }
 
@@ -97,108 +183,154 @@
   }
   ::-webkit-scrollbar-thumb {
     background: oklch(var(--border-c));
-    border-radius: 8px;
+    border-radius: 999px;
   }
 }
 
 @layer components {
-  /* The highlight phrase: one per paragraph. */
+  /* Accent highlight phrase */
   .highlight {
-    @apply font-montserrat font-medium tracking-tight capitalize text-highlight;
+    @apply font-montserrat font-semibold tracking-tight text-highlight;
   }
 
-  /* The warm hairline card: no shadow, faint fill, a little blur. */
+  /* Elevated Athletic OS surface card with subtle specular top edge & cursor spotlight */
   .card {
-    border-radius: calc(var(--radius) + 4px);
+    position: relative;
+    border-radius: calc(var(--radius) + 6px);
     border: 1px solid var(--card-edge);
     background: var(--card-fill);
-    backdrop-filter: blur(4px);
+    box-shadow: var(--card-inset), var(--shadow-card);
+    backdrop-filter: blur(12px);
     transition:
-      border-color 300ms,
-      opacity 300ms;
+      border-color 220ms ease,
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms ease;
   }
   .card-link {
     cursor: pointer;
   }
   .card-link:hover {
     border-color: var(--card-edge-hover);
+    box-shadow: var(--card-inset), var(--shadow-card-hover);
   }
-  @media (min-width: 640px) {
-    .card-link {
-      opacity: 0.9;
-    }
+  @media (prefers-reduced-motion: no-preference) {
     .card-link:hover {
-      opacity: 1;
+      transform: translateY(-1px);
     }
+    .card-link:active {
+      transform: translateY(0);
+    }
+  }
+
+  /* Hairline cursor-reactive spotlight overlay */
+  .card-spotlight {
+    overflow: hidden;
+  }
+  .card-spotlight::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 50%),
+      var(--spotlight-color),
+      transparent 65%
+    );
+    transition: opacity 250ms ease;
+  }
+  .card-spotlight:hover::before {
+    opacity: 1;
   }
 
   .field {
-    @apply w-full rounded-md border border-border bg-transparent px-3 py-2.5 text-base text-foreground
-      placeholder:text-muted outline-none transition-colors focus:border-foreground/40 dark:bg-white/[0.03];
+    @apply w-full rounded-xl border border-border bg-secondary/40 px-3.5 py-2.5 text-base text-foreground
+      placeholder:text-muted outline-none transition-all focus:border-brand/60 focus:bg-card focus:ring-2 focus:ring-brand/15 focus-visible:ring-brand/50;
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-foreground/80;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted;
   }
 
-  /* Buttons. One solid per screen; the outline sits beside it. */
+  /* Unified modern rounded button geometry */
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium
-      transition-colors duration-200 disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+      transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
   }
   .btn-solid,
   .btn-primary {
-    @apply btn bg-neutral-900 text-white hover:bg-black/90 dark:bg-white dark:text-black dark:hover:bg-neutral-200;
-    border-radius: 0 var(--radius) 0 var(--radius);
+    @apply btn bg-brand text-brand-foreground shadow-brand hover:brightness-110;
   }
   .btn-outline {
-    @apply btn border border-border bg-transparent hover:bg-neutral-100 dark:hover:bg-black/90;
-    border-radius: var(--radius) 0 var(--radius) 0;
+    @apply btn border border-border bg-card/60 text-foreground hover:border-foreground/30 hover:bg-secondary/70;
   }
-  /* On cards: the shadcn default. */
   .btn-soft {
-    @apply btn rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90;
+    @apply btn bg-foreground text-background hover:opacity-90;
   }
-  /* Quiet secondary actions ("View all" style). */
   .btn-ghost {
-    @apply btn rounded-md bg-[#d4d4d866] text-[#52525b] hover:bg-[#d4d4d8] dark:bg-[#71717a33] dark:text-[#d4d4d8] dark:hover:bg-[#71717a55];
+    @apply btn bg-secondary/70 text-foreground/85 hover:bg-secondary hover:text-foreground;
   }
-  /* Only inside a confirm dialog. */
   .btn-danger {
-    @apply btn rounded-md bg-red-600 font-semibold text-white hover:bg-red-700;
+    @apply btn bg-red-600 text-white hover:bg-red-700;
   }
 
   .btn-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors;
+    @apply inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all;
   }
   .chip-off {
-    @apply border-border text-foreground/80 hover:border-foreground/30;
+    @apply border-border bg-secondary/40 text-foreground/80 hover:border-foreground/30 hover:text-foreground;
   }
   .chip-on {
-    @apply border-highlight/50 text-highlight;
+    @apply border-brand/60 bg-brand/15 text-brand;
   }
 
-  /* Status: text and a thin outline, never a filled pill. */
+  /* Phones and tablets: every control can be hit with a thumb (44px). Compact
+     controls keep their size and get a larger invisible hit area with .tap. */
+  .tap {
+    position: relative;
+  }
+  @media (max-width: 1023px) {
+    .btn,
+    .btn-chip,
+    .field,
+    [role='radiogroup'] > [role='radio'],
+    [role='menu'] > [role='menuitem'] {
+      min-height: 2.75rem;
+    }
+    .tap::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100%;
+      height: 100%;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  /* Status pill: crisp tinted surface + hairline border */
   .pill {
-    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide;
   }
 
-  /* Segmented control: the one place a dark-brown fill is allowed. */
+  /* Segmented control */
   .seg-on {
-    @apply bg-orange-100 text-orange-900 dark:bg-orange-900/40 dark:text-orange-100;
+    @apply bg-brand text-brand-foreground shadow-sm;
   }
   .seg-off {
     @apply text-muted hover:text-foreground;
   }
 
   .link {
-    @apply text-sm font-medium text-foreground/80 transition-colors hover:text-brand;
+    @apply text-xs font-semibold text-muted transition-colors hover:text-brand;
   }
 
   .page-title {
-    @apply text-center text-2xl font-medium tracking-tight sm:text-3xl;
+    @apply font-montserrat text-2xl font-bold tracking-tight sm:text-3xl;
   }
   .section-title {
-    @apply text-2xl font-medium tracking-tight sm:text-[30px];
+    @apply font-montserrat text-lg font-bold tracking-tight sm:text-xl;
   }
 }
 
@@ -249,7 +381,6 @@
 
 /* Page transitions: a 150 ms fade in, skipped when motion is reduced. */
 @media (prefers-reduced-motion: no-preference) {
-  /* Opacity only: a transform would re-anchor fixed children (the new post button, sheets). */
   .page-enter {
     opacity: 0;
   }

@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// ChaiUI on Tailwind 3 (see design/chaiui/references/tailwind3.md).
-// Tokens live as CSS variables in src/index.css (:root = light, .dark = dark).
-// Colour variables hold oklch channels so Tailwind opacity modifiers work.
+// Forge OS Athletic Design System on Tailwind 3.
+// Colour variables hold oklch channels so Tailwind opacity modifiers work cleanly.
 const oklch = (v) => `oklch(var(${v}) / <alpha-value>)`;
 
 export default {
@@ -17,20 +16,32 @@ export default {
         secondary: oklch('--secondary'),
         border: oklch('--border-c'),
         brand: oklch('--brand'),
+        'brand-foreground': oklch('--brand-foreground'),
         highlight: oklch('--highlight'),
-        // App aliases, mapped onto ChaiUI tokens.
+        // App aliases mapped onto design tokens.
         bg: oklch('--background'),
         surface: oklch('--card'),
         'surface-2': oklch('--secondary'),
         line: oklch('--border-c'),
         muted: oklch('--muted-foreground'),
         text: oklch('--foreground'),
-        accent: oklch('--highlight'), // cream highlight, never a fill
-        // Meaning colours: text or thin outline only.
+        accent: oklch('--brand'),
+        // Athletic telemetry semantic colours.
         good: oklch('--good'),
         warn: oklch('--warn'),
         bad: oklch('--bad'),
-        info: oklch('--special'), // the one purple "special" category
+        info: oklch('--special'),
+        water: oklch('--water'),
+      },
+      // Text uses the readable "ink" shade; fills, borders and strokes keep the bright one.
+      textColor: {
+        brand: oklch('--brand-ink'),
+        accent: oklch('--brand-ink'),
+        good: oklch('--good-ink'),
+        warn: oklch('--warn-ink'),
+        bad: oklch('--bad-ink'),
+        info: oklch('--special-ink'),
+        water: oklch('--water-ink'),
       },
       fontFamily: {
         sans: ['Manrope', 'system-ui', 'sans-serif'],
@@ -42,7 +53,12 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
         xl: 'calc(var(--radius) + 4px)',
-        '2xl': 'calc(var(--radius) + 6px)',
+        '2xl': 'calc(var(--radius) + 8px)',
+      },
+      boxShadow: {
+        card: 'var(--shadow-card)',
+        'card-hover': 'var(--shadow-card-hover)',
+        brand: 'var(--shadow-brand)',
       },
       keyframes: {
         'chai-spin': { to: { transform: 'translate(-50%, -50%) rotate(360deg)' } },

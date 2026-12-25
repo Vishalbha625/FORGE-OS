@@ -60,9 +60,9 @@ export function Sleep() {
                   <span className="pill border-border text-muted mt-1">{s.source}</span>
                 </div>
               </div>
-              <div className="flex gap-3 mt-2 pt-2 border-t border-line">
-                <button className="link" onClick={() => log('sleep', { existing: s })}>Edit</button>
-                <button className="text-muted text-xs" onClick={async () => { if (await confirmDelete(`sleep for the night ending ${fmtDate(s.eventDate)}`)) remove('sleep', s.id); }}>Delete</button>
+              <div className="flex gap-6 mt-2 pt-2 border-t border-line">
+                <button className="link tap" onClick={() => log('sleep', { existing: s })}>Edit</button>
+                <button className="tap text-muted text-xs hover:text-bad" onClick={async () => { if (await confirmDelete(`sleep for the night ending ${fmtDate(s.eventDate)}`)) remove('sleep', s.id); }}>Delete</button>
               </div>
             </Card>
           ))}

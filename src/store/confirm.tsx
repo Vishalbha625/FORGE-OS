@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TriangleAlert, CircleHelp } from 'lucide-react';
+import { useDialogFocus } from '../lib/dialogFocus';
 
-// ChaiUI confirm dialog: portal to <body>, frosted backdrop, role="alertdialog",
+// Confirm dialog: portal to <body>, frosted backdrop, role="alertdialog",
 // focus starts on the safe choice, Escape and the backdrop cancel. The body
 // says exactly what will happen.
 
@@ -62,25 +63,15 @@ function ConfirmDialog({ title, description, confirmLabel = 'Confirm', cancelLab
   const safeRef = useRef<HTMLButtonElement>(null);
   const danger = tone === 'danger';
 
-  useEffect(() => {
-    safeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose(false);
-    };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
+  const panel = useRef<HTMLDivElement>(null);
+  useDialogFocus(true, () => onClose(false), panel, safeRef);
 
   const Icon = danger ? TriangleAlert : CircleHelp;
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-fade" onClick={() => onClose(false)} />
       <div
+        ref={panel}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
@@ -88,7 +79,7 @@ function ConfirmDialog({ title, description, confirmLabel = 'Confirm', cancelLab
         className="relative w-full max-w-sm rounded-2xl border bg-card p-6 animate-rise"
         style={{ borderColor: 'var(--card-edge-hover)' }}
       >
-        <div className={`mb-4 grid h-10 w-10 place-items-center rounded-full ${danger ? 'bg-red-500/10 text-bad' : 'bg-secondary text-foreground/80'}`}>
+        <div className={`mb-4 grid h-10 w-10 place-items-center rounded-full ${danger ? 'bg-bad/10 text-bad' : 'bg-secondary text-foreground/80'}`}>
           <Icon className="h-5 w-5" aria-hidden />
         </div>
         <h2 id="confirm-title" className="text-lg font-medium tracking-tight">{title}</h2>

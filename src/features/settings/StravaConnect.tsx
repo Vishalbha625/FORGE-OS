@@ -94,7 +94,7 @@ export function StravaConnect() {
             <p className="text-xs text-muted">
               Runs, strength and Crossfit sessions are imported. Rides, walks and other types are left out. Previously imported activities stay in your logs.
             </p>
-            <button className="link text-sm" onClick={() => void disconnect()} disabled={busy !== null}>Disconnect</button>
+            <button className="link tap text-sm" onClick={() => void disconnect()} disabled={busy !== null}>Disconnect</button>
           </div>
         ) : availability === 'off' ? (
           <p className="text-sm text-muted">Strava import isn't switched on for Forge OS yet. Log your runs by hand in the meantime; nothing else changes.</p>

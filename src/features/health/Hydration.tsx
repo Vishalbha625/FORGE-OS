@@ -70,7 +70,7 @@ export function Hydration() {
               <span className="text-sm font-semibold">{w.amountMl} ml</span>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-muted">{fmtDateTimeIST(w.createdAt).split(',')[1] ?? ''}</span>
-                <button className="text-muted text-xs" onClick={() => remove('water', w.id)} aria-label="Remove water entry">Undo</button>
+                <button className="tap text-muted text-xs hover:text-foreground" onClick={() => remove('water', w.id)} aria-label="Remove water entry">Undo</button>
               </div>
             </Card>
           ))}

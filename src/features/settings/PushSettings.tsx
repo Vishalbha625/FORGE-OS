@@ -42,7 +42,7 @@ export function PushSettings() {
               <span className="flex items-center gap-2 text-sm font-medium text-good">
                 <Check className="h-4 w-4" aria-hidden /> Notifications are on
               </span>
-              <button className="link text-sm" onClick={() => void disable()} disabled={busy}>Disable all</button>
+              <button className="link tap text-sm" onClick={() => void disable()} disabled={busy}>Disable all</button>
             </div>
             <ul className="divide-y divide-border">
               {PUSH_CATEGORIES.map((c) => (

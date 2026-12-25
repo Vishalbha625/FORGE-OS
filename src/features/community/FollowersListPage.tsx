@@ -78,10 +78,10 @@ export function FollowersListPage() {
   return (
     <div className="pb-8">
       <div className="mb-3 mt-3 flex items-center justify-between gap-2">
-        <Link to={`/community/profile/${userId}`} className="link inline-flex min-w-0 items-center gap-1.5">
+        <Link to={`/community/profile/${userId}`} className="link tap inline-flex min-w-0 items-center gap-1.5">
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden /> <span className="truncate">{name || 'Profile'}</span>
         </Link>
-        <button className="grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground" onClick={() => void load()} disabled={loading} aria-label="Refresh">
+        <button className="tap grid h-9 w-9 place-items-center rounded-md border border-border text-foreground/80 hover:text-foreground" onClick={() => void load()} disabled={loading} aria-label="Refresh">
           <RefreshCw className={`h-4 w-4 ${loading ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
         </button>
       </div>

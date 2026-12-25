@@ -4,11 +4,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { SkeletonAvatar, SkeletonCard, SkeletonChart, SkeletonLine } from '../components/Skeleton';
 
 describe('Skeleton', () => {
-  it('SkeletonCard pulses in the warm stone colours', () => {
+  it('SkeletonCard pulses in the theme colours, light and dark', () => {
     const html = renderToStaticMarkup(createElement(SkeletonCard));
     expect(html).toContain('animate-pulse');
-    expect(html).toContain('bg-stone-200');
-    expect(html).toContain('dark:bg-stone-700');
+    expect(html).toContain('bg-border/70');
+    expect(html).not.toMatch(/bg-(stone|gray|zinc|neutral)-/);
     expect(html).toContain('aria-hidden="true"');
     expect(renderToStaticMarkup(createElement(SkeletonChart))).toContain('h-[200px]');
   });

@@ -1,7 +1,7 @@
 // Loading placeholders in the shape of what's coming, instead of "Loading..." text.
 // Decorative: the container that uses them carries role="status" and a label.
 
-const BASE = 'animate-pulse motion-reduce:animate-none bg-stone-200 dark:bg-stone-700';
+const BASE = 'animate-pulse motion-reduce:animate-none bg-border/70';
 
 export function SkeletonCard({ className = '' }: { className?: string }) {
   return <div aria-hidden className={`${BASE} h-[120px] rounded-xl ${className}`} />;

@@ -42,7 +42,7 @@ export function SearchUsersPage() {
 
   return (
     <div className="pb-8">
-      <Link to="/community" className="link mb-3 mt-3 inline-flex items-center gap-1.5">
+      <Link to="/community" className="link tap mb-3 mt-3 inline-flex items-center gap-1.5">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the feed
       </Link>
       <h1 className="mb-3 text-xl font-medium tracking-tight">Find athletes</h1>

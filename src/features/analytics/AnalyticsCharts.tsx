@@ -37,7 +37,7 @@ import { AXIS_TICK, BAR_MAX, ChartCard, TOP_RADIUS, dayTick, emptyText, orDash, 
 
 // The six period charts. One y-axis each; every chart also has a table view.
 
-const MARGIN = { top: 8, right: 8, left: -18, bottom: 0 };
+const MARGIN = { top: 8, right: 8, left: -12, bottom: 0 };
 const GRID = <CartesianGrid stroke="currentColor" strokeOpacity={0.1} vertical={false} />;
 const CURSOR = { fill: 'currentColor', fillOpacity: 0.06 };
 const rowDate = (d: { date: string }) => fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: undefined });

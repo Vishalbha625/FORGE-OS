@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { version } from '../../../package.json';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { AppState } from '../../store/AppContext';
 
@@ -46,9 +47,9 @@ describe('new user journey', () => {
 
     const page = textOf(renderPage(Dashboard));
     expect(page).toContain('Hi, Vishal');
-    expect(page).toContain('Rest day');
+    expect(page).toContain('Rest & recovery day');
     expect(page).toContain('Nothing is planned today.');
-    expect(page).toContain('Your plan starts on');
+    expect(page).toMatch(/Block starts \d+ \w+ \(in \d+ days?\)/);
     vi.unstubAllGlobals();
   });
 
@@ -95,6 +96,6 @@ describe('new user journey', () => {
     expect(state.data.plannedWorkouts.length).toBeGreaterThan(90);
 
     const settings = textOf(renderPage(ProfilePage, '/profile'));
-    for (const section of ['Reminders', 'Meal logging (3 a day)', 'Appearance', 'About', 'Version 1.1.0', 'Export my data']) expect(settings).toContain(section);
+    for (const section of ['Reminders', 'Meal logging (3 a day)', 'Appearance & Units', `Forge OS v${version}`, 'Export my data']) expect(settings).toContain(section);
   });
 });

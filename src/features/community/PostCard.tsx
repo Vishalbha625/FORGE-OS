@@ -49,7 +49,12 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
     const close = (e: MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector('button')?.focus();
+    };
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     document.addEventListener('mousedown', close);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -107,7 +112,7 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
   };
 
   return (
-    <article className="card relative p-4" aria-labelledby={`post-${post.id}-title`}>
+    <article className={`card relative p-4 ${menuOpen ? 'z-30' : ''}`} aria-labelledby={`post-${post.id}-title`}>
       <header className="flex items-start gap-3">
         <Link to={`/community/profile/${post.author_id}`} tabIndex={-1} aria-hidden className="shrink-0">
           <Avatar name={post.author.display_name} path={post.author.avatar_path} />
@@ -126,7 +131,7 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
           {post.is_pr && <span className="pill border-good/40 text-good">PR</span>}
           {(isMine ? Boolean(onEdit || onRemove) : Boolean(currentUserId)) && (
             <div className="relative" ref={menuRef}>
-              <button className="grid h-8 w-8 place-items-center rounded-md text-muted hover:text-foreground" aria-label="Post options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
+              <button className="tap grid h-8 w-8 place-items-center rounded-md text-muted hover:text-foreground" aria-label="Post options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
                 <MoreHorizontal className="h-4 w-4" aria-hidden />
               </button>
               {menuOpen && (
@@ -166,7 +171,7 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
           <div className="text-sm">
             <p className={`whitespace-pre-line ${expanded ? '' : 'line-clamp-3'}`}>{post.caption}</p>
             {!expanded && longCaption && (
-              <Link to={`/community/post/${post.id}`} className="link mt-1 inline-block">Read more</Link>
+              <Link to={`/community/post/${post.id}`} className="link tap mt-1 inline-block">Read more</Link>
             )}
           </div>
         )}
@@ -175,7 +180,7 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
 
       <footer className="mt-3 flex items-center gap-1 border-t border-border pt-2 text-sm">
         <button
-          className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors ${kudos.on ? 'text-bad' : 'text-muted hover:text-foreground'}`}
+          className={`tap flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors ${kudos.on ? 'text-bad' : 'text-muted hover:text-foreground'}`}
           aria-pressed={kudos.on}
           aria-label={kudos.on ? 'Remove kudos' : 'Give kudos'}
           onClick={giveKudos}
@@ -183,7 +188,7 @@ export const PostCard = memo(function PostCard({ post, currentUserId, onChange, 
           <Heart className="h-4 w-4" fill={kudos.on ? 'currentColor' : 'none'} aria-hidden />
           <span className="tabular-nums">{kudos.count}</span>
         </button>
-        <Link to={`/community/post/${post.id}`} className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-muted hover:text-foreground" aria-label={`Comments (${post.comment_count})`}>
+        <Link to={`/community/post/${post.id}`} className="tap flex items-center gap-1.5 rounded-md px-2 py-1.5 text-muted hover:text-foreground" aria-label={`Comments (${post.comment_count})`}>
           <MessageCircle className="h-4 w-4" aria-hidden />
           <span className="tabular-nums">{post.comment_count}</span>
         </Link>

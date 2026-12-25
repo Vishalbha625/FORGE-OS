@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import { Chip, Field, Segmented } from '../../components/ui';
+import { Chip, Field, Segmented, Toggle } from '../../components/ui';
 import { fmtDuration, fmtPace, paceSecPerKm, parseTimeToSec } from '../../lib/calc';
 import type { CreatePostInput, Visibility } from '../../lib/communityService';
 import { ACTIVITY_TYPES, VISIBILITY, type ActivityType } from './shared';
@@ -145,12 +145,12 @@ export function PostForm({ draft, onChange, onSubmit, submitLabel, busyLabel = '
 
       {!locked && (
         <div className="mb-4">
-          <span className="label">Photo <span className="ml-1 font-normal text-muted">(optional)</span></span>
+          <span className="label">Photo <span className="ml-1.5 font-normal normal-case tracking-normal text-muted">(optional)</span></span>
           <input ref={fileRef} type="file" accept="image/*" className="sr-only" aria-label="Choose a photo" onChange={(e) => set({ photo: e.target.files?.[0] ?? undefined })} />
           {preview ? (
             <div className="relative w-fit">
               <img loading="lazy" decoding="async" src={preview} alt="Selected photo" className="h-28 w-28 rounded-lg border border-border object-cover" />
-              <button type="button" className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full border border-border bg-card" aria-label="Remove photo" onClick={() => { set({ photo: undefined }); if (fileRef.current) fileRef.current.value = ''; }}>
+              <button type="button" className="tap absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full border border-border bg-card" aria-label="Remove photo" onClick={() => { set({ photo: undefined }); if (fileRef.current) fileRef.current.value = ''; }}>
                 <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             </div>
@@ -168,9 +168,7 @@ export function PostForm({ draft, onChange, onSubmit, submitLabel, busyLabel = '
           <div className="text-sm font-medium">Personal record</div>
           <div className="text-xs text-muted">Adds a PR badge to the post.</div>
         </div>
-        <button type="button" role="switch" aria-checked={draft.isPr} aria-label="Personal record" onClick={() => set({ isPr: !draft.isPr })} className={`relative h-6 w-11 shrink-0 rounded-full border transition-colors ${draft.isPr ? 'border-transparent bg-foreground' : 'border-border bg-secondary'}`}>
-          <span className={`absolute top-[3px] h-4 w-4 rounded-full transition-all motion-reduce:transition-none ${draft.isPr ? 'left-[22px] bg-background' : 'left-[3px] bg-foreground/70'}`} />
-        </button>
+        <Toggle on={draft.isPr} label="Personal record" onClick={() => set({ isPr: !draft.isPr })} />
       </div>
 
       <div className="mb-5">

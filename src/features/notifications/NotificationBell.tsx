@@ -6,18 +6,21 @@ import { useUnreadCount } from '../../hooks/useUnreadCount';
 /** "9+" past nine, nothing at zero. */
 export const badgeText = (count: number) => (count <= 0 ? null : count > 9 ? '9+' : String(count));
 
-/** The bell itself, given a count. Neutral badge: ChaiUI keeps meaning colours to text and outlines. */
+/** Notification bell with high-contrast brand unread badge. */
 export function NotificationBellView({ count }: { count: number }) {
   const badge = badgeText(count);
   return (
     <Link
       to="/notifications"
       aria-label={badge ? `Notifications, ${count} unread` : 'Notifications'}
-      className="relative grid h-9 w-9 place-items-center rounded-md text-foreground/80 transition-colors hover:text-foreground"
+      className="tap relative grid h-9 w-9 place-items-center rounded-xl border border-border/70 bg-secondary/50 text-foreground/80 transition-colors hover:border-foreground/30 hover:text-foreground"
     >
-      <Bell className="h-5 w-5" aria-hidden />
+      <Bell className="h-4 w-4" aria-hidden />
       {badge && (
-        <span aria-hidden className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-foreground px-1 text-[10px] font-semibold leading-none text-background tabular-nums">
+        <span
+          aria-hidden
+          className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-brand-foreground ring-2 ring-background tabular-nums"
+        >
           {badge}
         </span>
       )}

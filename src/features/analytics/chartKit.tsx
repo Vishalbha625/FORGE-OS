@@ -138,7 +138,7 @@ export function ChartCard<T>({
       <div className="mb-1 flex items-center justify-between gap-3">
         <h3 className="text-sm font-medium">{title}</h3>
         {!empty && (
-          <button className="link text-xs" onClick={() => setTable((t) => !t)} aria-pressed={table}>
+          <button className="link tap text-xs" onClick={() => setTable((t) => !t)} aria-pressed={table}>
             {table ? 'Show chart' : 'Show table'}
           </button>
         )}
