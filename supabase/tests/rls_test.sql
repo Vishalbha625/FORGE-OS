@@ -18,9 +18,9 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'alice', true) \gset
 insert into public.posts (author_id, event_date, title, activity_type, visibility, photo_path) values
   (:'alice', '2026-10-12', 'Private tempo', 'Run', 'private', null),
-  (:'alice', '2026-10-13', 'Followers long run', 'Run', 'followers', :'alice' || '/p2/photo.jpg'),
+  (:'alice', '2026-10-13', 'Followers long run', 'Run', 'followers', :'alice' || '/22222222-aaaa-4aaa-8aaa-222222222222/photo.jpg'),
   (:'alice', '2026-10-14', 'Public HYROX sim', 'HYROX', 'public', null);
-insert into storage.objects (bucket_id, name) values ('post-photos', :'alice' || '/p2/photo.jpg');
+insert into storage.objects (bucket_id, name) values ('post-photos', :'alice' || '/22222222-aaaa-4aaa-8aaa-222222222222/photo.jpg');
 commit;
 
 \echo '1. author sees all own posts'
@@ -127,7 +127,7 @@ commit;
 begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'bob', true) \gset
 do $$ begin assert (select count(*) from storage.objects) = 1, 'accepted follower should read the followers-post photo'; end $$;
 do $$ begin
-  insert into storage.objects (bucket_id, name) values ('post-photos', '11111111-1111-1111-1111-111111111111/p9/evil.jpg');
+  insert into storage.objects (bucket_id, name) values ('post-photos', '11111111-1111-1111-1111-111111111111/99999999-aaaa-4aaa-8aaa-999999999999/evil.jpg');
   raise exception 'FAIL: bob uploaded into alice''s folder';
 exception when insufficient_privilege then null; end $$;
 commit;
@@ -398,6 +398,107 @@ do $$ begin
 exception when insufficient_privilege then null; end $$;
 commit;
 delete from public.blocks; delete from public.follows where followee_id = :'bob' and follower_id = :'carol';
+
+-- ── 1.2 security hardening (forge-os-supabase-security-migration.sql) ─────────
+-- State here: no blocks; bob has given kudos to alice's public post (test 22).
+\echo '26. kudos from someone on the other side of a block are hidden, both ways'
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'dave', true) \gset
+insert into public.kudos (post_id, user_id) select id, auth.uid() from public.posts where title = 'Public HYROX sim';
+do $$ begin assert (select count(*) from public.kudos where user_id = '22222222-2222-2222-2222-222222222222') = 1, 'dave should see bob''s kudos before the block'; end $$;
+commit;
+insert into public.blocks (blocker_id, blocked_id) values (:'bob', :'dave');
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'dave', true) \gset
+do $$ begin
+  assert (select count(*) from public.posts where title = 'Public HYROX sim') = 1, 'the post itself is still visible to dave';
+  assert (select count(*) from public.kudos where user_id = '22222222-2222-2222-2222-222222222222') = 0, 'the blocked user still sees the blocker''s kudos';
+  assert (select count(*) from public.kudos where user_id = auth.uid()) = 1, 'dave lost sight of his own kudos';
+end $$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'bob', true) \gset
+do $$ begin assert (select count(*) from public.kudos where user_id = '44444444-4444-4444-4444-444444444444') = 0, 'the blocker still sees the blocked user''s kudos'; end $$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'erin', true) \gset
+do $$ begin assert (select count(*) from public.kudos k join public.posts p on p.id = k.post_id where p.title = 'Public HYROX sim') = 2, 'someone outside the block should see both kudos'; end $$;
+commit;
+delete from public.blocks;
+
+\echo '27. the followee can accept a request, but cannot turn an accepted follow back to pending'
+insert into public.follows (follower_id, followee_id, status) values (:'carol', :'bob', 'pending');
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'bob', true) \gset
+update public.follows set status = 'accepted' where followee_id = auth.uid();
+do $$ begin assert (select status from public.follows where followee_id = auth.uid()) = 'accepted', 'bob could not accept the request'; end $$;
+update public.follows set status = 'pending' where followee_id = auth.uid();
+do $$ begin assert (select status from public.follows where followee_id = auth.uid()) = 'accepted', 'bob downgraded an accepted follow to pending'; end $$;
+commit;
+delete from public.follows where followee_id = :'bob';
+
+\echo '28. avatar_path and photo_path refuse ".." and other people''s folders'
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'dave', true) \gset
+do $$ declare bad text; begin
+  foreach bad in array array[
+    '44444444-4444-4444-4444-444444444444/../11111111-1111-1111-1111-111111111111/avatar.webp',
+    '44444444-4444-4444-4444-444444444444/..',
+    '11111111-1111-1111-1111-111111111111/avatar.webp',
+    '44444444-4444-4444-4444-444444444444/' || repeat('a', 200)
+  ] loop
+    begin
+      update public.profiles set avatar_path = bad where id = auth.uid();
+      raise exception 'FAIL: avatar_path accepted %', bad;
+    exception when check_violation then null; end;
+  end loop;
+end $$;
+do $$ declare bad text; begin
+  foreach bad in array array[
+    '44444444-4444-4444-4444-444444444444/../11111111-1111-1111-1111-111111111111/66666666-6666-6666-6666-666666666666',
+    '44444444-4444-4444-4444-444444444444/66666666-6666-6666-6666-666666666666/..',
+    '44444444-4444-4444-4444-444444444444/66666666-6666-6666-6666-666666666666/a..b.webp',
+    '44444444-4444-4444-4444-444444444444/66666666-6666-6666-6666-666666666666/x/y.webp'
+  ] loop
+    begin
+      insert into public.posts (author_id, event_date, title, activity_type, visibility, photo_path)
+        values (auth.uid(), '2026-12-25', 'Traversal', 'Run', 'public', bad);
+      raise exception 'FAIL: photo_path accepted %', bad;
+    exception when check_violation then null; end;
+  end loop;
+end $$;
+-- The paths the app really writes still work.
+update public.profiles set avatar_path = auth.uid() || '/avatar.webp' where id = auth.uid();
+insert into public.posts (author_id, event_date, title, activity_type, visibility, photo_path)
+  values (auth.uid(), '2026-12-25', 'Real photo path', 'Run', 'private', auth.uid() || '/' || gen_random_uuid());
+do $$ begin
+  assert (select avatar_path from public.profiles where id = auth.uid()) = auth.uid() || '/avatar.webp', 'a normal avatar path was refused';
+  assert (select count(*) from public.posts where title = 'Real photo path') = 1, 'a normal photo path was refused';
+end $$;
+commit;
+
+\echo '29. push endpoints must be https with no credentials, and the muted list is short'
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'dave', true) \gset
+do $$ declare bad text; begin
+  foreach bad in array array['http://push.example/x', 'https://user:pass@push.example/x', 'https://user@push.example/x', 'https://push.example /x', 'https://push.example', 'ftp://push.example/x', ''] loop
+    begin
+      insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_key) values (auth.uid(), bad, 'p', 'a');
+      raise exception 'FAIL: push endpoint accepted "%"', bad;
+    exception when check_violation then null; end;
+  end loop;
+end $$;
+do $$ begin
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_key, muted) values (auth.uid(), 'https://push.example/dave', 'p', 'a', array_fill('social'::text, array[21]));
+  raise exception 'FAIL: 21 muted categories were accepted';
+exception when check_violation then null; end $$;
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth_key, muted) values (auth.uid(), 'https://fcm.googleapis.com/fcm/send/abc:123', 'p', 'a', '{social}');
+do $$ begin
+  update public.push_subscriptions set endpoint = 'http://169.254.169.254/x' where user_id = auth.uid();
+  raise exception 'FAIL: an existing subscription was pointed at a plain http address';
+exception when check_violation then null; end $$;
+commit;
+
+\echo '30. a stored photo cannot be moved into someone else''s folder'
+begin; set local role authenticated; select set_config('request.jwt.claim.sub', :'dave', true) \gset
+do $$ begin
+  update storage.objects set name = '11111111-1111-1111-1111-111111111111/avatar2.webp' where name = '44444444-4444-4444-4444-444444444444/avatar.webp';
+  raise exception 'FAIL: dave moved his file into alice''s folder';
+exception when insufficient_privilege then null; end $$;
+commit;
 
 \echo ''
 \echo 'ALL RLS TESTS PASSED'

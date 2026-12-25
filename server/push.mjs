@@ -40,11 +40,34 @@ const MAX_SCHEDULE_AHEAD_MS = 8 * 24 * 60 * 60_000;
 const COMMENT_WINDOW_MS = 10 * 60_000;
 const SOCIAL_TTL_SEC = 24 * 60 * 60;
 const REMINDER_TTL_SEC = 30 * 60; // a reminder that arrives hours late is noise
+const MAX_RECENT = 5_000;
+const MAX_SEND_TIMES = 2_000;
+const MAX_SCHEDULED = 5_000;
 
 const ok = (status, body) => ({ status, body });
 const bad = (message) => ok(400, { error: message });
 
 const looksBase64Url = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max && /^[A-Za-z0-9_-]+={0,2}$/.test(s);
+
+/** Blocks SSRF targets (localhost, metadata IPs, private IPv4, IPv6 literals, non-443 ports, credentials). */
+export function isSafePushEndpoint(endpoint) {
+  if (typeof endpoint !== 'string' || endpoint.length === 0 || endpoint.length > 1000) return false;
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:') return false;
+  if (url.username || url.password) return false;
+  if (url.port && url.port !== '443') return false;
+  const host = url.hostname.toLowerCase();
+  if (!host || !host.includes('.') || host.startsWith('[') || host.endsWith('.')) return false;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return false;
+  // Reject IPv4 literals (private, loopback, link-local, metadata, or raw IPs).
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+  return true;
+}
 
 /**
  * @param {{
@@ -63,6 +86,15 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
   /** In memory: lost on restart. The app's foreground reminders stay the reliable path. */
   /** @type {Map<string, { id: string, userId: string, type: string, fireAt: number }>} */
   const scheduled = new Map();
+
+  function pruneRecent(t) {
+    if (recent.size < MAX_RECENT) return;
+    for (const [k, ts] of recent) {
+      if (t - ts >= DEDUP_MS) recent.delete(k);
+      if (recent.size < MAX_RECENT) return;
+    }
+    if (recent.size >= MAX_RECENT) recent.delete(recent.keys().next().value);
+  }
 
   async function blockedBetween(a, b) {
     const { data, error } = await admin
@@ -126,6 +158,11 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
     let sent = 0;
     for (const sub of subs ?? []) {
       if (Array.isArray(sub.muted) && sub.muted.includes(category)) continue;
+      // Re-validate stored endpoint before outbound delivery to prevent direct-DB SSRF.
+      if (!isSafePushEndpoint(sub.endpoint)) {
+        log.warn('[push] skipping unsafe push endpoint for subscription:', sub.id);
+        continue;
+      }
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_key } }, JSON.stringify(payload), { TTL: ttl, urgency: 'normal' });
         sent++;
@@ -146,6 +183,13 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
     const t = now();
     const times = (sendTimes.get(sender) ?? []).filter((x) => t - x < 60_000);
     if (times.length >= SEND_LIMIT) return true;
+    if (!sendTimes.has(sender) && sendTimes.size >= MAX_SEND_TIMES) {
+      for (const [k, list] of sendTimes) {
+        if (!list.some((x) => t - x < 60_000)) sendTimes.delete(k);
+        if (sendTimes.size < MAX_SEND_TIMES) break;
+      }
+      if (sendTimes.size >= MAX_SEND_TIMES) sendTimes.delete(sendTimes.keys().next().value);
+    }
     times.push(t);
     sendTimes.set(sender, times);
     return false;
@@ -156,12 +200,14 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
       const { endpoint, p256dh, authKey } = body;
       const deviceTag = body.deviceTag ?? 'default';
       const muted = body.muted ?? [];
-      if (typeof endpoint !== 'string' || endpoint.length > 1000 || !endpoint.startsWith('https://')) {
-        return bad('`endpoint` must be the https URL from the browser.');
+      if (!isSafePushEndpoint(endpoint)) {
+        return bad('`endpoint` must be a valid public https push URL from the browser.');
       }
       if (!looksBase64Url(p256dh, 200) || !looksBase64Url(authKey, 100)) return bad('`p256dh` and `authKey` must be the base64url keys from the browser.');
       if (!['default', 'phone', 'desktop'].includes(deviceTag)) return bad('`deviceTag` must be phone, desktop or default.');
-      if (!Array.isArray(muted) || muted.some((c) => !CATEGORIES.includes(c))) return bad(`\`muted\` must list categories from: ${CATEGORIES.join(', ')}.`);
+      if (!Array.isArray(muted) || muted.length > CATEGORIES.length || muted.some((c) => !CATEGORIES.includes(c))) {
+        return bad(`\`muted\` must list categories from: ${CATEGORIES.join(', ')}.`);
+      }
       const row = { user_id: user.userId, endpoint, p256dh, auth_key: authKey, device_tag: deviceTag, muted, updated_at: new Date(now()).toISOString() };
       const { error } = await asUser(user.token).from('push_subscriptions').upsert(row, { onConflict: 'user_id,endpoint' });
       if (error) {
@@ -187,13 +233,15 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
       if (postId !== undefined && !isUuid(postId)) return bad('`postId` must be a post id.');
       if (recipientId === user.userId) return ok(200, { sent: false, reason: 'self', deviceCount: 0 });
       try {
+        const t = now();
         const key = `${user.userId}:${recipientId}:${type}:${postId ?? ''}`;
         const last = recent.get(key);
-        if (last !== undefined && now() - last < DEDUP_MS) return ok(200, { sent: false, reason: 'duplicate', deviceCount: 0 });
+        if (last !== undefined && t - last < DEDUP_MS) return ok(200, { sent: false, reason: 'duplicate', deviceCount: 0 });
         if (overLimit(user.userId)) return ok(200, { sent: false, reason: 'rate_limited', deviceCount: 0 });
         if (await blockedBetween(user.userId, recipientId)) return ok(200, { sent: false, reason: 'blocked', deviceCount: 0 });
         if (!(await eventHappened(type, user.userId, recipientId, postId))) return ok(200, { sent: false, reason: 'not_found', deviceCount: 0 });
-        recent.set(key, now());
+        pruneRecent(t);
+        recent.set(key, t);
         const message = socialMessage(type, await senderName(user.userId), user.userId, recipientId, postId);
         const deviceCount = await deliver(recipientId, 'social', { title: 'Forge OS', ...message, type }, SOCIAL_TTL_SEC);
         return ok(200, { sent: deviceCount > 0, deviceCount });
@@ -213,6 +261,9 @@ export function createPush({ admin, asUser, webpush, now = Date.now, log = conso
       }
       const at = typeof fireAt === 'string' ? Date.parse(fireAt) : NaN;
       if (!Number.isFinite(at) || at < now() - 60_000 || at > now() + MAX_SCHEDULE_AHEAD_MS) return bad('`fireAt` must be an ISO time within the next 8 days.');
+      if (!scheduled.has(key) && scheduled.size >= MAX_SCHEDULED) {
+        return ok(503, { error: 'Reminder queue is temporarily full. Try again later.' });
+      }
       // One pending push per reminder type: rescheduling replaces it.
       const id = scheduled.get(key)?.id ?? randomUUID();
       scheduled.set(key, { id, userId: user.userId, type, fireAt: at });

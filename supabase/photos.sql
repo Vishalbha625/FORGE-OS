@@ -25,7 +25,14 @@ create policy post_photos_select_variants on storage.objects for select to authe
 --    every viewer of the author's post could then read it.
 alter table public.posts drop constraint if exists posts_photo_path_own_folder;
 alter table public.posts add constraint posts_photo_path_own_folder
-  check (photo_path is null or photo_path like author_id::text || '/%');
+  check (
+    photo_path is null
+    or (
+      char_length(photo_path) <= 200
+      and position('..' in photo_path) = 0
+      and photo_path ~ ('^' || author_id::text || '/[0-9a-fA-F-]+(/[A-Za-z0-9._-]+)?$')
+    )
+  );
 
 -- 3. The client is untrusted: cap file size and type at the bucket, so one
 --    account cannot fill the 1 GB storage budget. Compressed photos are well

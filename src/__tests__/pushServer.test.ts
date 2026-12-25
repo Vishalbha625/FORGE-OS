@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { createPush } from '../../server/push.mjs';
+import { createPush, isSafePushEndpoint } from '../../server/push.mjs';
 import { call, startServer, type RunningServer } from './serverHarness';
 
 const VISHAL = '11111111-1111-4111-8111-111111111111';
@@ -132,5 +132,74 @@ describe('push server', () => {
     server = await startServer(() => ({}));
     expect((await call(`${server.url}/api/push/config`)).body).toEqual({ enabled: false, publicKey: null });
     expect((await call(`${server.url}/api/push/send`, { token: server.tokenFor(VISHAL), body: {} })).status).toBe(503);
+  });
+});
+
+// The server calls whatever URL a subscription holds, so an address inside our
+// own network (or a cloud metadata service) must never get in or be called.
+const UNSAFE: [string, string][] = [
+  ['plain http', 'http://push.example/x'],
+  ['localhost', 'https://localhost/x'],
+  ['a *.localhost name', 'https://app.localhost/x'],
+  ['a *.local name', 'https://printer.local/x'],
+  ['a *.internal name', 'https://metadata.google.internal/computeMetadata/v1/'],
+  ['loopback IPv4', 'https://127.0.0.1/x'],
+  ['the cloud metadata address', 'https://169.254.169.254/latest/meta-data/'],
+  ['private IPv4', 'https://10.0.0.1/x'],
+  ['IPv4 written as one number', 'https://2130706433/x'],
+  ['IPv4 written in hex', 'https://0x7f.0.0.1/x'],
+  ['IPv6 loopback', 'https://[::1]/x'],
+  ['IPv4 mapped into IPv6', 'https://[::ffff:127.0.0.1]/x'],
+  ['a name and password', 'https://user:pass@push.example/x'],
+  ['a name only', 'https://user@push.example/x'],
+  ['another port', 'https://push.example:8443/x'],
+  ['a single-word host', 'https://intranet/x'],
+  ['a trailing dot', 'https://localhost./x'],
+  ['another scheme', 'file:///etc/passwd'],
+  ['no URL at all', 'not a url'],
+  ['an empty string', ''],
+  ['more than 1000 characters', `https://push.example/${'a'.repeat(1000)}`],
+];
+const SAFE = [
+  'https://fcm.googleapis.com/fcm/send/abc:123',
+  'https://updates.push.services.mozilla.com/wpush/v2/gAAA',
+  'https://web.push.apple.com/QOabc',
+  'https://push.example/alice',
+  'https://push.example:443/alice',
+];
+
+describe('push endpoint safety', () => {
+  it.each(UNSAFE)('refuses %s', (_why, endpoint) => {
+    expect(isSafePushEndpoint(endpoint)).toBe(false);
+  });
+
+  it.each([undefined, null, 42, {}, ['https://push.example/x']])('refuses %j, which is not text', (value) => {
+    expect(isSafePushEndpoint(value as unknown as string)).toBe(false);
+  });
+
+  it.each(SAFE)('accepts %s', (endpoint) => {
+    expect(isSafePushEndpoint(endpoint)).toBe(true);
+  });
+
+  it('subscribe answers 400 and stores nothing for an unsafe endpoint', async () => {
+    await start();
+    const token = server.tokenFor(RIYA);
+    for (const [why, endpoint] of UNSAFE) {
+      const res = await call(`${server.url}/api/push/subscribe`, { token, body: { ...sub('x'), endpoint } });
+      expect(res.status, why).toBe(400);
+    }
+    expect(server.backend.tables.push_subscriptions).toEqual([]);
+    for (const endpoint of SAFE) expect((await call(`${server.url}/api/push/subscribe`, { token, body: { ...sub('x'), endpoint } })).status, endpoint).toBe(201);
+  });
+
+  it('deliver never calls an unsafe endpoint, even one written straight into the database', async () => {
+    await start();
+    const row = (id: string, endpoint: string) => ({ id, user_id: RIYA, endpoint, p256dh: 'BPk3', auth_key: 'a2V5', device_tag: 'default', muted: [], created_at: '2026-10-16T05:00:00Z' });
+    server.backend.tables.push_subscriptions.push(...UNSAFE.map(([, endpoint], i) => row(`bad-${i}`, endpoint)), row('good', 'https://push.example/phone'));
+    server.backend.tables.kudos.push({ post_id: POST, user_id: VISHAL, created_at: '2026-10-16T05:59:00Z' });
+
+    const res = await call(`${server.url}/api/push/send`, { token: server.tokenFor(VISHAL), body: { recipientId: RIYA, type: 'kudos_received', postId: POST } });
+    expect(res).toEqual({ status: 200, body: { sent: true, deviceCount: 1 } });
+    expect(sendNotification.mock.calls.map(([s]) => (s as { endpoint: string }).endpoint)).toEqual(['https://push.example/phone']);
   });
 });

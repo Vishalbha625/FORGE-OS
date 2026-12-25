@@ -1,9 +1,9 @@
 -- ─────────────────────────────────────────────────────────────────────────────
--- Forge OS — community backend schema for Supabase (Postgres)
+-- Forge OS: community backend schema for Supabase (Postgres)
 --
 -- Scope: the multi-user social layer only (profiles, follows, blocks, posts,
--- comments, kudos, reports, post photos). Health data — sleep, nutrition, body
--- metrics, recovery, steps, training logs — is deliberately NOT stored here.
+-- comments, kudos, reports, post photos). Health data (sleep, nutrition, body
+-- metrics, recovery, steps, training logs) is deliberately NOT stored here.
 -- It stays on the athlete's device. A post only carries what the athlete chose
 -- to share in it.
 --
@@ -30,7 +30,7 @@ create table if not exists public.profiles (
   display_name  text not null check (char_length(display_name) between 1 and 60),
   bio           text check (char_length(bio) <= 300),
   goals         text[] not null default '{}',
-  avatar_path   text,
+  avatar_path   text check (avatar_path is null or (char_length(avatar_path) <= 200 and position('..' in avatar_path) = 0 and avatar_path like id::text || '/%')),
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
@@ -185,7 +185,7 @@ create policy follows_insert on public.follows for insert to authenticated
 -- only the followee can accept (column grant below limits updates to `status`)
 drop policy if exists follows_update on public.follows;
 create policy follows_update on public.follows for update to authenticated
-  using (followee_id = auth.uid()) with check (followee_id = auth.uid());
+  using (followee_id = auth.uid() and status = 'pending') with check (followee_id = auth.uid() and status = 'accepted');
 drop policy if exists follows_delete on public.follows;
 -- the follower can unfollow; the followee can remove a follower
 create policy follows_delete on public.follows for delete to authenticated
@@ -225,7 +225,7 @@ create policy comments_delete on public.comments for delete to authenticated
 -- kudos: same visibility as the post; one per user per post (primary key).
 drop policy if exists kudos_select on public.kudos;
 create policy kudos_select on public.kudos for select to authenticated
-  using (public.can_view_post_id(post_id));
+  using (public.can_view_post_id(post_id) and not public.is_blocked_between(auth.uid(), user_id));
 drop policy if exists kudos_insert on public.kudos;
 create policy kudos_insert on public.kudos for insert to authenticated
   with check (user_id = auth.uid() and public.can_view_post_id(post_id));

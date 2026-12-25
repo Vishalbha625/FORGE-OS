@@ -140,6 +140,22 @@ describe('strava server', () => {
     expect(server.backend.tables.strava_connections).toEqual([]);
   });
 
+  it('refuses a state that was already used, so a captured callback link cannot be replayed', async () => {
+    await start();
+    const token = server.tokenFor(VISHAL);
+    const state = new URL(String((await call(`${server.url}/api/strava/auth-url`, { token })).body?.url)).searchParams.get('state');
+    const exchange = () => call(`${server.url}/api/strava/exchange`, { token, body: { code: 'good-code', state, scope: 'read,activity:read' } });
+    expect((await exchange()).status).toBe(200);
+    const tokenCalls = stravaFetch.mock.calls.length;
+
+    expect(await exchange()).toEqual({ status: 400, body: { error: 'This Strava link has expired or belongs to another account. Connect again.' } });
+    expect(stravaFetch).toHaveBeenCalledTimes(tokenCalls); // refused before Strava is asked
+    expect(server.backend.tables.strava_connections).toHaveLength(1);
+
+    // A fresh link still works.
+    await connect();
+  });
+
   it('refreshes an expired token, and asks to reconnect when Strava refuses', async () => {
     await start();
     const token = await connect();

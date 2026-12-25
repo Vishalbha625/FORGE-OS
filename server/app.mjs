@@ -46,7 +46,8 @@ const MIME = {
  * }} opts
  */
 export function createApp(opts) {
-  const { distDir, allowedOrigins = [], accessToken = '', log = console } = opts;
+  const { allowedOrigins = [], accessToken = '', log = console } = opts;
+  const resolvedDist = opts.distDir ? path.resolve(opts.distDir) : null;
 
   /** CORS headers for this request: only for an allow-listed Origin. */
   function corsHeaders(req) {
@@ -106,8 +107,8 @@ export function createApp(opts) {
     }
   }
 
-  async function serveStatic(req, res) {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+  async function serveStatic(url, res) {
+    if (!resolvedDist) { res.writeHead(404).end('Not found'); return; }
     let rel;
     try {
       rel = decodeURIComponent(url.pathname);
@@ -116,8 +117,8 @@ export function createApp(opts) {
       return;
     }
     // Resolve inside dist/ only, which blocks ../ traversal.
-    let file = path.resolve(distDir, '.' + rel);
-    if (!file.startsWith(distDir + path.sep) && file !== distDir) {
+    let file = path.resolve(resolvedDist, '.' + rel);
+    if (!file.startsWith(resolvedDist + path.sep) && file !== resolvedDist) {
       res.writeHead(403).end('Forbidden');
       return;
     }
@@ -125,12 +126,12 @@ export function createApp(opts) {
       const st = await stat(file);
       if (st.isDirectory()) file = path.join(file, 'index.html');
     } catch {
-      // Unknown path without an extension → SPA route → index.html
+      // Unknown path without an extension -> SPA route -> index.html
       if (path.extname(file)) {
         res.writeHead(404).end('Not found');
         return;
       }
-      file = path.join(distDir, 'index.html');
+      file = path.join(resolvedDist, 'index.html');
     }
     try {
       const body = await readFile(file);
@@ -147,12 +148,22 @@ export function createApp(opts) {
   }
 
   return http.createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
+    let url;
+    try {
+      url = new URL(req.url ?? '/', 'http://localhost');
+    } catch {
+      return sendJson(res, 400, { error: 'Malformed request URL.' });
+    }
 
     // Baseline hardening and CORS on every response (writeHead merges these with its own headers).
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('X-DNS-Prefetch-Control', 'off');
+    if (req.headers['x-forwarded-proto'] === 'https') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     if (allowedOrigins.length) res.setHeader('Vary', 'Origin');
     for (const [k, v] of Object.entries(corsHeaders(req))) res.setHeader(k, v);
 
@@ -176,6 +187,6 @@ export function createApp(opts) {
     if (knownPaths.has(url.pathname)) return handleSignedIn(req, res, url);
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'Not found.' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'Method not allowed.' });
-    return serveStatic(req, res);
+    return serveStatic(url, res);
   });
 }

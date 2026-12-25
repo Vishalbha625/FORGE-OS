@@ -8,6 +8,10 @@ import { readBody, sendJson } from './http.mjs';
 const MAX_QUESTION = 2_000; // chars
 const MAX_CONTEXT = 120_000; // chars of serialized context
 const MAX_HISTORY = 10; // prior turns
+const MAX_OUTPUT_TOKENS = 2_048; // bounded response size to prevent credit drain
+const RATE_WINDOW_MS = 60 * 60_000; // 1 hour
+const RATE_LIMIT_PER_IP = 15; // server-side backstop above the browser's 10/hour limit
+const RATE_CACHE_MAX = 2_000;
 
 export const SYSTEM_PROMPT = `You are "My Athlete Coach" inside Forge OS, a training app for an athlete preparing for HYROX while running and strength training.
 
@@ -27,13 +31,19 @@ Style: they read this on a phone. Lead with the answer in a few short sentences.
 /** The question, sent as `question` (the app) or `message`. */
 const questionOf = (payload) => payload.question ?? payload.message;
 
+function clientIp(req) {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
+  return req.socket?.remoteAddress ?? 'unknown';
+}
+
 function validate(payload) {
-  if (!payload || typeof payload !== 'object') return 'Body must be a JSON object.';
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return 'Body must be a JSON object.';
   const { context, history } = payload;
   const question = questionOf(payload);
   if (typeof question !== 'string' || !question.trim()) return '`question` is required.';
   if (question.length > MAX_QUESTION) return `\`question\` must be under ${MAX_QUESTION} characters.`;
-  if (!context || typeof context !== 'object') return '`context` must be an object.';
+  if (!context || typeof context !== 'object' || Array.isArray(context)) return '`context` must be an object.';
   if (JSON.stringify(context).length > MAX_CONTEXT) return '`context` is too large.';
   if (history !== undefined) {
     if (!Array.isArray(history) || history.length > MAX_HISTORY) return `\`history\` must be an array of at most ${MAX_HISTORY} turns.`;
@@ -48,7 +58,7 @@ function validate(payload) {
 
 /** Build an alternating user/assistant message list ending in the new question. */
 function buildMessages(context, history, question) {
-  /** @type {Anthropic.Beta.BetaMessageParam[]} */
+  /** @type {Anthropic.MessageParam[]} */
   const messages = [];
   const snapshot = `Athlete data summary (JSON):\n${JSON.stringify(context)}`;
   const turns = (history ?? []).filter((h) => h.text.trim());
@@ -71,10 +81,33 @@ function buildMessages(context, history, question) {
 }
 
 /**
- * @param {{ model: string, effort: string, getClient: () => Anthropic }} opts
+ * @param {{ model: string, effort?: string, getClient: () => Anthropic, now?: () => number, rateLimit?: number }} opts
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
  */
-export function createCoachHandler({ model, effort, getClient }) {
+export function createCoachHandler({ model, getClient, now = Date.now, rateLimit = RATE_LIMIT_PER_IP }) {
+  /** @type {Map<string, number[]>} */
+  const hitsByIp = new Map();
+
+  function checkRateLimit(ip) {
+    const t = now();
+    const recent = (hitsByIp.get(ip) ?? []).filter((ts) => t - ts < RATE_WINDOW_MS);
+    if (recent.length >= rateLimit) {
+      hitsByIp.set(ip, recent);
+      const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (t - recent[0])) / 1000));
+      return { allowed: false, retryAfterSec };
+    }
+    if (!hitsByIp.has(ip) && hitsByIp.size >= RATE_CACHE_MAX) {
+      for (const [k, list] of hitsByIp) {
+        if (!list.some((ts) => t - ts < RATE_WINDOW_MS)) hitsByIp.delete(k);
+        if (hitsByIp.size < RATE_CACHE_MAX) break;
+      }
+      if (hitsByIp.size >= RATE_CACHE_MAX) hitsByIp.delete(hitsByIp.keys().next().value);
+    }
+    recent.push(t);
+    hitsByIp.set(ip, recent);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
   return async function handleCoach(req, res) {
     let payload;
     try {
@@ -85,15 +118,16 @@ export function createCoachHandler({ model, effort, getClient }) {
     const problem = validate(payload);
     if (problem) return sendJson(res, 400, { error: problem });
 
+    const limit = checkRateLimit(clientIp(req));
+    if (!limit.allowed) {
+      res.setHeader('Retry-After', String(limit.retryAfterSec));
+      return sendJson(res, 429, { error: 'Too many coach questions this hour. Try again later.', retryAfter: limit.retryAfterSec });
+    }
+
     try {
-      const response = await getClient().beta.messages.create({
+      const response = await getClient().messages.create({
         model,
-        max_tokens: 16000,
-        output_config: { effort },
-        // Server-side refusal fallback: if a safety classifier declines, the API
-        // re-runs the request on a fallback model chosen by refusal category.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
+        max_tokens: MAX_OUTPUT_TOKENS,
         system: SYSTEM_PROMPT,
         messages: buildMessages(payload.context, payload.history, questionOf(payload).trim()),
       });
@@ -141,5 +175,5 @@ export function createCoachHandler({ model, effort, getClient }) {
       console.error('[coach] error:', err?.message ?? err);
       return sendJson(res, 503, { error: 'Coach server is not configured. Set ANTHROPIC_API_KEY and restart.' });
     }
-  }
+  };
 }

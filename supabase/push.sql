@@ -9,13 +9,13 @@
 create table if not exists public.push_subscriptions (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null references public.profiles (id) on delete cascade,
-  endpoint    text not null check (char_length(endpoint) between 1 and 1000),
+  endpoint    text not null check (char_length(endpoint) between 9 and 1000 and endpoint ~ '^https://[^[:space:]@]+/'),
   p256dh      text not null check (char_length(p256dh) between 1 and 200),
   auth_key    text not null check (char_length(auth_key) between 1 and 100),
   device_tag  text not null default 'default' check (device_tag in ('default', 'phone', 'desktop')),
   -- Categories the person switched off on this device, e.g. '{social}'. The
   -- server skips them; the sender's device can't know the recipient's choice.
-  muted       text[] not null default '{}',
+  muted       text[] not null default '{}' check (cardinality(muted) <= 20),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   unique (user_id, endpoint)

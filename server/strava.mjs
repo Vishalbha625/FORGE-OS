@@ -22,9 +22,12 @@ const MAX_PAGES = 4; // up to 200 activities per sync
 const DEFAULT_LOOKBACK_MS = 30 * 24 * 60 * 60_000;
 const SYNC_COOLDOWN_MS = 2 * 60_000; // per member: Strava limits the whole app to 200 requests per 15 minutes
 const REFRESH_MARGIN_S = 60;
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_CACHE = 5_000;
 
 const ok = (status, body) => ({ status, body });
 const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const timeoutOpt = () => (typeof AbortSignal?.timeout === 'function' ? { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) } : {});
 
 /** Keeps only the listed fields; missing ones stay missing (R2). */
 export function stripActivity(a) {
@@ -49,6 +52,9 @@ export function stripActivity(a) {
 export function createStrava({ admin, clientId, clientSecret, redirectUri, fetchImpl = fetch, now = Date.now, log = console, oauthBase = 'https://www.strava.com', apiBase = 'https://www.strava.com/api/v3' }) {
   /** @type {Map<string, number>} */
   const lastSync = new Map();
+  /** Consumed OAuth state nonces -> expiry timestamp, preventing state replay within STATE_TTL_MS. */
+  /** @type {Map<string, number>} */
+  const usedStates = new Map();
 
   // The OAuth state: who started the connection and until when, signed with
   // the client secret, so a callback can't attach someone else's Strava.
@@ -57,18 +63,42 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
     const payload = b64u(JSON.stringify({ u: userId, e: now() + STATE_TTL_MS, n: b64u(randomBytes(9)) }));
     return `${payload}.${sign(payload)}`;
   }
-  function checkState(state, userId) {
+  function consumeState(state, userId) {
     if (typeof state !== 'string' || !state.includes('.')) return false;
-    const [payload, mac] = state.split('.');
+    const parts = state.split('.');
+    if (parts.length !== 2) return false;
+    const [payload, mac] = parts;
     const expected = Buffer.from(sign(payload));
     const given = Buffer.from(mac ?? '');
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
     try {
-      const { u, e } = JSON.parse(Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-      return u === userId && typeof e === 'number' && e > now();
+      const { u, e, n } = JSON.parse(Buffer.from(payload.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+      const t = now();
+      if (u !== userId || typeof e !== 'number' || e <= t || typeof n !== 'string' || !n) return false;
+      if (usedStates.has(n)) return false;
+      if (usedStates.size >= MAX_CACHE) {
+        for (const [k, exp] of usedStates) {
+          if (exp <= t) usedStates.delete(k);
+          if (usedStates.size < MAX_CACHE) break;
+        }
+        if (usedStates.size >= MAX_CACHE) usedStates.delete(usedStates.keys().next().value);
+      }
+      usedStates.set(n, e);
+      return true;
     } catch {
       return false;
     }
+  }
+
+  function recordSync(userId, t) {
+    if (!lastSync.has(userId) && lastSync.size >= MAX_CACHE) {
+      for (const [k, ts] of lastSync) {
+        if (t - ts >= SYNC_COOLDOWN_MS) lastSync.delete(k);
+        if (lastSync.size < MAX_CACHE) break;
+      }
+      if (lastSync.size >= MAX_CACHE) lastSync.delete(lastSync.keys().next().value);
+    }
+    lastSync.set(userId, t);
   }
 
   async function tokenRequest(params) {
@@ -76,6 +106,7 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, ...params }),
+      ...timeoutOpt(),
     });
     const body = await res.json().catch(() => null);
     return { status: res.status, body };
@@ -105,10 +136,11 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
       log.warn('[strava] token refresh refused:', status);
       return null;
     }
-    await admin
+    const { error } = await admin
       .from('strava_connections')
       .update({ access_token: body.access_token, refresh_token: body.refresh_token ?? conn.refresh_token, token_expires_at: new Date(body.expires_at * 1000).toISOString() })
       .eq('user_id', conn.user_id);
+    if (error) log.warn('[strava] failed to persist refreshed token:', error.message);
     return body.access_token;
   }
 
@@ -120,7 +152,7 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
 
     'POST /api/strava/exchange': async (caller, body) => {
       if (typeof body.code !== 'string' || !body.code || body.code.length > 200) return ok(400, { error: '`code` is required.' });
-      if (!checkState(body.state, caller.userId)) return ok(400, { error: 'This Strava link has expired or belongs to another account. Connect again.' });
+      if (!consumeState(body.state, caller.userId)) return ok(400, { error: 'This Strava link has expired or belongs to another account. Connect again.' });
       if (typeof body.scope === 'string' && !body.scope.split(',').includes(SCOPE)) {
         return ok(400, { error: 'Forge OS needs permission to view your activities. Connect again and keep that box ticked.' });
       }
@@ -155,8 +187,9 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
       const afterParam = url.searchParams.get('after');
       const afterMs = afterParam ? Date.parse(afterParam) : NaN;
       if (afterParam && !Number.isFinite(afterMs)) return ok(400, { error: '`after` must be an ISO date.' });
+      const t = now();
       const last = lastSync.get(caller.userId);
-      if (last !== undefined && now() - last < SYNC_COOLDOWN_MS) return ok(429, { error: 'Synced just now. Try again in a couple of minutes.', retryAfter: Math.ceil((SYNC_COOLDOWN_MS - (now() - last)) / 1000) });
+      if (last !== undefined && t - last < SYNC_COOLDOWN_MS) return ok(429, { error: 'Synced just now. Try again in a couple of minutes.', retryAfter: Math.ceil((SYNC_COOLDOWN_MS - (t - last)) / 1000) });
 
       const conn = await connectionOf(caller.userId);
       if (!conn) return ok(404, { error: 'Strava is not connected.' });
@@ -165,13 +198,13 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
         await forget(caller.userId);
         return reconnect();
       }
-      lastSync.set(caller.userId, now());
+      recordSync(caller.userId, t);
 
-      const since = Number.isFinite(afterMs) ? afterMs : conn.last_sync_at ? Date.parse(conn.last_sync_at) : now() - DEFAULT_LOOKBACK_MS;
+      const since = Number.isFinite(afterMs) ? afterMs : conn.last_sync_at ? Date.parse(conn.last_sync_at) : t - DEFAULT_LOOKBACK_MS;
       const activities = [];
       for (let page = 1; page <= MAX_PAGES; page++) {
         const q = new URLSearchParams({ after: String(Math.floor(since / 1000)), per_page: String(PAGE_SIZE), page: String(page) });
-        const res = await fetchImpl(`${apiBase}/athlete/activities?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetchImpl(`${apiBase}/athlete/activities?${q}`, { headers: { Authorization: `Bearer ${token}` }, ...timeoutOpt() });
         if (res.status === 401) {
           await forget(caller.userId);
           return reconnect();
@@ -195,7 +228,7 @@ export function createStrava({ admin, clientId, clientSecret, redirectUri, fetch
       if (conn) {
         // Best effort: revoke at Strava too, then forget the tokens either way.
         try {
-          await fetchImpl(`${oauthBase}/oauth/deauthorize`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ access_token: conn.access_token }) });
+          await fetchImpl(`${oauthBase}/oauth/deauthorize`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ access_token: conn.access_token }), ...timeoutOpt() });
         } catch (err) {
           log.warn('[strava] deauthorize failed:', err?.message ?? err);
         }

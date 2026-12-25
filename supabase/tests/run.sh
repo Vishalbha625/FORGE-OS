@@ -25,12 +25,19 @@ run() { if [ "$(id -u)" = 0 ]; then su postgres -s /bin/bash -c "PATH='$PATH' $*
 run "initdb -D '$tmp/data' -U postgres -A trust >/dev/null"
 run "pg_ctl -D '$tmp/data' -o '-p $port -k $tmp -c listen_addresses=' -l '$tmp/log' -w start >/dev/null"
 
-psql_run() { run "psql -h '$tmp' -p $port -U postgres -d postgres -v ON_ERROR_STOP=1 -q $*"; }
-psql_run "-f '$here/supabase_shim.sql'" >/dev/null
-psql_run "-f '$root/schema.sql'" >/dev/null
-psql_run "-f '$root/storage.sql'" >/dev/null
-psql_run "-f '$root/photos.sql'" >/dev/null
-psql_run "-f '$root/social.sql'" >/dev/null
-psql_run "-f '$root/unblock.sql'" >/dev/null
-for extra in push notifications strava; do [ -f "$root/$extra.sql" ] && psql_run "-f '$root/$extra.sql'" >/dev/null; done
+psql_run() { run "PGOPTIONS=--client-min-messages=warning psql -h '$tmp' -p $port -U postgres -d $db -v ON_ERROR_STOP=1 -q $*"; }
+apply_schema() {
+  run "createdb -h '$tmp' -p $port -U postgres $db"
+  psql_run "-f '$here/supabase_shim.sql'" >/dev/null
+  for f in schema storage photos social unblock push notifications strava; do psql_run "-f '$root/$f.sql'" >/dev/null; done
+}
+
+echo "== New project: the schema files as they are =="
+db=fresh; apply_schema
+psql_run "-f '$here/rls_test.sql'"
+
+echo "== Existing project: the 1.1 rules, then the security migration (run twice: it must be safe to repeat) =="
+db=migrated; apply_schema
+psql_run "-f '$here/before_1_2.sql'" >/dev/null
+for _ in 1 2; do psql_run "-f '$root/forge-os-supabase-security-migration.sql'" >/dev/null; done
 psql_run "-f '$here/rls_test.sql'"

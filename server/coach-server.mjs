@@ -1,5 +1,5 @@
 // Forge OS server
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // 1. POST /api/coach: the AI coach (coach.mjs). The API key never reaches the browser.
 // 2. GET  /api/health: reports what is configured.
 // 3. /api/push/*: Web Push (push.mjs), when VAPID keys and Supabase are set.
@@ -35,7 +35,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // Localhost only unless you opt in. Render needs 0.0.0.0, so default to that there.
 const HOST = env.HOST ?? (env.RENDER ? '0.0.0.0' : '127.0.0.1');
 const PORT = Number(env.PORT ?? 8787);
-const MODEL = env.COACH_MODEL ?? 'claude-opus-5-5';
+const MODEL = env.COACH_MODEL ?? 'claude-sonnet-4-5';
 const EFFORT = env.COACH_EFFORT ?? 'medium';
 
 // CORS: browser origins allowed to call /api (the PWA on Vercel, for example).
@@ -53,7 +53,7 @@ let anthropic = null;
 // Lazy: lets the server start even when no credentials are set.
 const getClient = () => (anthropic ??= new Anthropic());
 
-// ── Supabase: who is calling, and server-side reads ─────────────────────────
+// Supabase: who is calling, and server-side reads
 const SUPABASE_URL = (env.SUPABASE_URL ?? '').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = env.SUPABASE_ANON_KEY ?? '';
 const SERVICE_KEY = env.SUPABASE_SERVICE_ROLE_KEY ?? '';
@@ -63,7 +63,7 @@ const admin = SUPABASE_URL && SERVICE_KEY ? createClient(SUPABASE_URL, SERVICE_K
 // The caller's own token: their writes go through row-level security (R6).
 const asUser = (token) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { ...serverAuth, global: { headers: { Authorization: `Bearer ${token}` } } });
 
-// ── Web Push ────────────────────────────────────────────────────────────────
+// Web Push
 const VAPID_PUBLIC_KEY = env.VAPID_PUBLIC_KEY ?? '';
 let push = null;
 let pushProblem = '';
@@ -84,7 +84,7 @@ else {
   }
 }
 
-// ── Strava import ───────────────────────────────────────────────────────────
+// Strava import
 // The client secret and every Strava token stay here (R4). Strava sends the
 // athlete back to the app, which hands the code to /api/strava/exchange.
 const APP_URL = (env.APP_URL || ALLOWED_ORIGINS[0] || `http://localhost:${PORT}`).replace(/\/+$/, '');
@@ -119,10 +119,13 @@ const server = createApp({
 server.listen(PORT, HOST, () => {
   console.log(`\n  Forge OS running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/`);
   console.log(`  CORS: ${ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : 'same-origin only'} · access token: ${ACCESS_TOKEN ? 'required' : 'not set'}`);
+  if (HOST === '0.0.0.0' && !ACCESS_TOKEN && keyPresent) {
+    console.warn('  WARNING: Server is publicly bound (0.0.0.0) without COACH_ACCESS_TOKEN. Set COACH_ACCESS_TOKEN to protect your Anthropic API credit.');
+  }
   console.log(
     `  AI coach: ${keyPresent
       ? `credentials found in environment (model ${MODEL})`
-      : 'no ANTHROPIC_API_KEY in environment. The app works fully; the coach falls back to rule-based answers unless an `ant auth login` profile is available.'}`,
+      : 'no ANTHROPIC_API_KEY in environment. The app works fully; the coach falls back to rule-based answers.'}`,
   );
   console.log(`  Push notifications: ${push ? 'on' : `off (${pushProblem})`}`);
   console.log(`  Strava import: ${strava ? `on (redirect ${APP_URL}/settings/strava/callback)` : `off (${stravaProblem})`}\n`);
