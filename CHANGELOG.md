@@ -7,8 +7,7 @@ All notable changes to Forge OS. Dates are when the change reached `main`.
 A new look, Athletic OS, and a security hardening pass over the server, the database and the site.
 Existing data and settings are untouched. No dependency was added, removed or updated.
 
-**Upgrading:** run `supabase/forge-os-supabase-security-migration.sql` once in the Supabase SQL editor,
-and read "The coach model" in DEPLOYMENT.md before adding an API key.
+**Upgrading:** run `supabase/forge-os-supabase-security-migration.sql` once in the Supabase SQL editor.
 
 ### Added
 
@@ -18,7 +17,7 @@ and read "The coach model" in DEPLOYMENT.md before adding an API key.
   Supabase and the coach server.
 - Keyboard use of sheets, dialogs and menus: focus moves in, Tab stays inside, Escape closes the top one
   only, and focus returns to where it was.
-- `COACH_MODEL` in `render.yaml`.
+- `COACH_MODEL` in `render.yaml`. The default model is now `claude-sonnet-4-6`.
 
 ### Changed
 

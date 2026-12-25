@@ -35,7 +35,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // Localhost only unless you opt in. Render needs 0.0.0.0, so default to that there.
 const HOST = env.HOST ?? (env.RENDER ? '0.0.0.0' : '127.0.0.1');
 const PORT = Number(env.PORT ?? 8787);
-const MODEL = env.COACH_MODEL ?? 'claude-sonnet-4-5';
+const MODEL = env.COACH_MODEL ?? 'claude-sonnet-4-6';
 const EFFORT = env.COACH_EFFORT ?? 'medium';
 
 // CORS: browser origins allowed to call /api (the PWA on Vercel, for example).

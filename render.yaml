@@ -24,10 +24,9 @@ services:
       # Entered in the Render dashboard; never committed.
       - key: ANTHROPIC_API_KEY
         sync: false
-      # The model that answers AI coach questions. See DEPLOYMENT.md before adding
-      # the API key: this one is retired and has to be changed first.
+      # The model that answers AI coach questions. See "The coach model" in DEPLOYMENT.md.
       - key: COACH_MODEL
-        value: claude-sonnet-4-5
+        value: claude-sonnet-4-6
       - key: COACH_EFFORT
         value: medium
       # Push notifications, Strava import and the notification centre need these.

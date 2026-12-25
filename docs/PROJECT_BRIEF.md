@@ -412,7 +412,7 @@ FORGE-OS/
 | Variable | Required | Description |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | For AI coach | Anthropic API key. Alternatives the SDK also reads: `ANTHROPIC_AUTH_TOKEN`, or an `ant auth login` profile (`ANTHROPIC_PROFILE`) |
-| `COACH_MODEL` | No | Model id. Default `claude-opus-5-5` |
+| `COACH_MODEL` | No | Model id. Default `claude-sonnet-4-6` |
 | `COACH_EFFORT` | No | `low` / `medium` / `high` / `xhigh` / `max`. Default `medium` |
 | `PORT` | No | Server port. Default `8787` |
 | `HOST` | No | Bind address. Default `127.0.0.1` (localhost only), or `0.0.0.0` when `RENDER` is set (Render sets it automatically); set `0.0.0.0` to expose on the network |

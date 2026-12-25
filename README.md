@@ -42,8 +42,8 @@ npm start
 Then in the app: **Coach → AI** (or Profile → AI coach). Each question sends a short summary of your
 logs (weekly totals and averages, latest check-in; never individual workouts, meals, nights, notes or
 photos, see `src/lib/coachContext.ts`) to the coach server, which calls the model set in
-`COACH_MODEL` (default `claude-sonnet-4-5`, which is retired: see "The coach model" in
-[DEPLOYMENT.md](DEPLOYMENT.md) before adding a key). If the server or key is missing, answers fall back to the rule-based coach
+`COACH_MODEL` (default `claude-sonnet-4-6`; see "The coach model" in
+[DEPLOYMENT.md](DEPLOYMENT.md)). If the server or key is missing, answers fall back to the rule-based coach
 and say so.
 
 ### Deploy to Vercel

@@ -21,7 +21,7 @@ spec, then one commit per checkpoint, then a report.
 2. **Reminder pushes on the free plan are unreliable** (in-memory schedule, sleeping instance).
    Options: a paid Render instance; or persist the schedule in a Supabase table and have a Render
    cron job send due pushes (no Edge Functions, R8). Needs an RLS-tested table (R13).
-3. **Coach model**: `claude-sonnet-4-5` is retired. Pick a current model before adding an API key
+3. **Coach model**: `claude-sonnet-4-6` will be retired one day. Check the date now and then
    (DEPLOYMENT.md, "The coach model").
 4. **Notification housekeeping**: a scheduled job for
    `delete from public.notifications where created_at < now() - interval '90 days'`.
