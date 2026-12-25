@@ -55,9 +55,9 @@ memory don't fire while asleep and are lost on restart.
 |---|---|
 | Project | "Forge OS", ref **`mpppxfwoaduiyptdjsjn`**, region `ap-northeast-2` (Seoul), Postgres 17 |
 | API URL | `https://mpppxfwoaduiyptdjsjn.supabase.co` |
-| Status on 25 Dec 2026 | **`INACTIVE` (paused).** Free projects pause after a week without traffic. While paused, sign-in, the feed, notifications and photos don't work; the personal app still does. Restore it from the Supabase dashboard (or the connector's `restore_project`). Expect it to pause again unless it gets regular traffic or moves to a paid plan. |
+| Status | Found **`INACTIVE` (paused)** on 25 Dec 2026 and **restored the same day** (`ACTIVE_HEALTHY`; schema, policies and bucket intact). Free projects pause after a week without traffic; while paused, sign-in, the feed, notifications and photos don't work, though the personal app still does. Restore from the dashboard or the connector's `restore_project`. |
 | Schema | all 8 SQL files applied on 16 Oct as migrations `01a_schema_types` … `08_strava`, plus `09_touch_search_path`. The repo's `schema.sql` matches what is live. |
-| Data | empty on 16 Oct (no members yet); a rolled-back smoke test left nothing behind |
+| Data | 25 Dec: 2 accounts in `auth.users`, 1 community profile, no posts. (Empty on 16 Oct; the rolled-back smoke test left nothing behind.) |
 | Security advisor | only the expected "security definer function callable by signed-in users" notes for the 7 helper functions |
 | Auth settings | the owner reports he turned on email confirmation, set the Site URL and redirect URLs, and added Google sign-in (16 Oct). Not visible to the connector, so not verified. Expected values are in [`DEPLOYMENT.md`](../../DEPLOYMENT.md) section 1. |
 | Photo bucket | `post-photos`, private, 256 KB limit, WebP and JPEG only |
@@ -66,7 +66,7 @@ memory don't fire while asleep and are lost on restart.
 
 | # | Item | Who | How |
 |---|---|---|---|
-| 1 | **Restore the paused Supabase project** | owner or agent (ask first) | Supabase dashboard → project → Restore; or the connector's `restore_project`. Then decide how to keep it awake (paid plan, or regular traffic). |
+| 1 | **Keep Supabase awake** (restored 25 Dec after pausing) | owner | Decide on a paid plan or regular traffic; otherwise it pauses after a week idle and must be restored again. |
 | 2 | Add `SUPABASE_SERVICE_ROLE_KEY` to Render (turns push on) | owner | Supabase → Project settings → API → service_role; Render → forge-os-coach → Environment. Must be the `forge-os-coach` service, exact name. |
 | 3 | Set Render health check path to `/api/health` | owner | Render → forge-os-coach → Settings → Health Checks |
 | 4 | Confirm Vercel's production branch is `main` | owner or agent | Push any commit to `main` and check the deployment's target is production |

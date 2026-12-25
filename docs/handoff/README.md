@@ -47,9 +47,10 @@ against a real PostgREST), 25 row-level security tests pass, and CI is green on 
 files are applied to the real Supabase database, and a rolled-back smoke test there passed every
 check.
 
-**Found paused on 25 Dec 2026:** the Supabase project is `INACTIVE` (free projects pause after a
-week without traffic). Until it is restored, sign-in, the feed, notifications and photos don't work
-on the live site; the personal app is unaffected.
+**Paused and restored on 25 Dec 2026:** the Supabase project was found `INACTIVE` (free projects
+pause after a week without traffic) and was restored the same day. Schema, policies and the photo
+bucket came back intact; there were 2 accounts and 1 community profile, no posts. It will pause
+again after a week without traffic unless it moves to a paid plan.
 
 **Waiting on the owner** (details in [07-live-infrastructure.md](07-live-infrastructure.md#open-items)):
 

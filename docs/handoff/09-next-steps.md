@@ -6,8 +6,8 @@ spec, then one commit per checkpoint, then a report.
 
 ## Now: get production fully working (mostly the owner's clicks)
 
-1. **Restore the paused Supabase project** and decide how to keep it awake (paid plan, or regular
-   traffic). Until then the community is down. ([07](07-live-infrastructure.md#open-items))
+1. **Keep Supabase awake.** It paused after a week idle and was restored on 25 Dec; it will pause
+   again unless it moves to a paid plan or gets regular traffic.
 2. Add `SUPABASE_SERVICE_ROLE_KEY` on Render to switch push on; set the health check path.
 3. Confirm Vercel builds `main` as production; re-authorise the Vercel connector.
 4. Run the live checklist end to end on a phone, with two accounts.
