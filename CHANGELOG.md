@@ -2,6 +2,51 @@
 
 All notable changes to Forge OS. Dates are when the change reached `main`.
 
+## 1.2.0 (2026-12-25)
+
+A new look, Athletic OS, and a security hardening pass over the server, the database and the site.
+Existing data and settings are untouched. No dependency was added, removed or updated.
+
+**Upgrading:** run `supabase/forge-os-supabase-security-migration.sql` once in the Supabase SQL editor,
+and read "The coach model" in DEPLOYMENT.md before adding an API key.
+
+### Added
+
+- **Athletic OS design**: a dark cockpit look by default and a crisp light mode, a sidebar on desktop, a
+  bottom bar on phones, and four accent styles (Ember, Volt, Cobalt, Stealth) you can switch on any page.
+- **Content-Security-Policy** on every page: only our own scripts run, and the app can connect only to
+  Supabase and the coach server.
+- Keyboard use of sheets, dialogs and menus: focus moves in, Tab stays inside, Escape closes the top one
+  only, and focus returns to where it was.
+- `COACH_MODEL` in `render.yaml`.
+
+### Changed
+
+- The AI coach uses the standard Messages API with answers capped at 2,048 tokens. `COACH_EFFORT` no
+  longer has any effect.
+- Text colours are dark enough to read (4.5:1) on every surface, in both themes and all four accents.
+- Buttons, fields and links are at least 44 px to tap on phones and tablets.
+- Loading placeholders and the PR switch follow the theme. Every field in the workout forms has a name
+  for screen readers.
+
+### Fixed
+
+- "Report post" opened inside the post card instead of over the page.
+- The left-hand numbers on the analytics charts were cut off.
+
+### Security
+
+- **Push**: the server only calls public `https://` push addresses. Local, private and cloud metadata
+  addresses are refused when subscribing and again when sending.
+- **Coach**: 15 questions an hour per network address, answered with 429 and `Retry-After` after that.
+- **Strava**: a sign-in link works once; a replayed callback is refused.
+- **Server**: `Permissions-Policy`, `X-DNS-Prefetch-Control` and, over https, HSTS on every response. A
+  malformed address gets a 400. A public server with an API key but no `COACH_ACCESS_TOKEN` logs a warning.
+- **Database**: blocked people no longer see each other's kudos; an accepted follow can't be turned back
+  to pending; photo paths refuse `..`; a stored photo can't be moved into someone else's folder; push
+  addresses must be `https://` without credentials.
+- New tests for all of the above. The database rules are tested on a new project and on an upgraded one.
+
 ## 1.1.0 (2026-10-16)
 
 Push notifications, a notification centre and Strava import. Every change is additive: existing data,

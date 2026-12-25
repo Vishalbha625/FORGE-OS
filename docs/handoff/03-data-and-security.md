@@ -102,7 +102,7 @@ every SQL file **revokes from both `anon` and `authenticated` first, then grants
 needed.** The test database (`supabase/tests/supabase_shim.sql`) applies Supabase's real default
 grants, so the RLS tests catch a missing revoke. RLS test 25 checks this.
 
-### RLS tests (`supabase/tests/rls_test.sql`, 25 numbered scenarios)
+### RLS tests (`supabase/tests/rls_test.sql`, 30 numbered scenarios)
 
 1. author sees all own posts
 2. stranger sees only public
@@ -129,6 +129,14 @@ grants, so the RLS tests catch a missing revoke. RLS test 25 checks this.
 23. notifications: only about something you really did, as yourself, once per 5 minutes
 24. Strava tokens: no app user can read or write them
 25. Supabase default grants are revoked: no hidden update rights, no block probing
+26. kudos from someone on the other side of a block are hidden, both ways
+27. the followee can accept a request, but cannot turn an accepted follow back to pending
+28. `avatar_path` and `photo_path` refuse `..` and other people's folders
+29. push endpoints must be https with no credentials, and the muted list is short
+30. a stored photo cannot be moved into someone else's folder
+
+`run.sh` runs all of them twice: on a new project, and on a 1.1 project upgraded with
+`forge-os-supabase-security-migration.sql` (applied twice, to prove it can be repeated).
 
 Any new table, policy, grant or function needs a new numbered test here (R13).
 

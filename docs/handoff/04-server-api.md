@@ -28,7 +28,7 @@ Production: https://forge-os-coach.onrender.com (Render, free plan, Singapore, d
 ## Endpoints
 
 ### `GET /api/health`
-`200 {"ok": true, "model": "claude-opus-5-5", "keyPresent": false, "authRequired": true, "push": false, "strava": false}`.
+`200 {"ok": true, "model": "claude-sonnet-4-5", "keyPresent": false, "authRequired": true, "push": false, "strava": false}`.
 Public. The app uses `push` and `strava` to decide what to offer.
 
 ### `POST /api/coach`
@@ -110,7 +110,7 @@ Activities already imported stay on the phone.
 | `PORT`, `HOST` | all | defaults 8787 and 127.0.0.1; `0.0.0.0` automatically on Render |
 | `ALLOWED_ORIGINS` | all | `https://forge-os-black.vercel.app` in production |
 | `ANTHROPIC_API_KEY` | AI coach | optional; without it the coach is rule-based |
-| `COACH_MODEL`, `COACH_EFFORT` | AI coach | defaults `claude-opus-5-5`, `medium` |
+| `COACH_MODEL` | AI coach | default `claude-sonnet-4-5` (retired, see DEPLOYMENT.md). `COACH_EFFORT` is no longer used |
 | `COACH_ACCESS_TOKEN` | AI coach | shared secret for `/api/coach` |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | push, Strava | token checks |
 | `SUPABASE_SERVICE_ROLE_KEY` | push, Strava | secret; reading subscriptions to deliver, Strava tokens |

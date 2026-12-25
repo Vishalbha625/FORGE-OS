@@ -40,7 +40,7 @@ strict privacy model enforced by Postgres row-level security.
 ## Status at handoff (16 Oct 2026)
 
 **Built and tested:** everything in the single-user app, the whole community, push notifications,
-the notification centre and Strava import. 224 unit and integration tests pass (14 more run only
+the notification centre and Strava import. 275 unit and integration tests pass (14 more run only
 against a real PostgREST), 25 row-level security tests pass, and CI is green on every commit.
 
 **Deployed:** the app on Vercel and the server on Render are both live at `4af3560`. All 8 SQL
@@ -81,7 +81,7 @@ Things may have moved on since 16 Oct. Check the live state before you rely on t
 Other documents in the repo:
 
 - [`DEPLOYMENT.md`](../../DEPLOYMENT.md): the step-by-step deployment guide (kept current).
-- [`CHANGELOG.md`](../../CHANGELOG.md): release notes for 0.1.0, 1.0.0 and 1.1.0.
+- [`CHANGELOG.md`](../../CHANGELOG.md): release notes for 0.1.0, 1.0.0, 1.1.0 and 1.2.0.
 - [`README.md`](../../README.md): the public project README.
 - [`docs/PROJECT_BRIEF.md`](../PROJECT_BRIEF.md): the original brief from 10 Oct 2026. It is
   **historical**: many of its "not built" items have since been built. Use it for the original

@@ -24,7 +24,7 @@ npm start         # build + run everything on http://localhost:8787 (app + AI co
 # or, while developing:
 npm run dev       # hot-reload UI at http://localhost:5173
 npm run server    # (second terminal) coach API on :8787 — the dev UI proxies /api to it
-npm test          # 180 unit and integration tests (see "Quality checks and CI" below)
+npm test          # 275 unit and integration tests (see "Quality checks and CI" below)
 ```
 
 Requirements: **Node 22+**. `@supabase/supabase-js` 2.118 needs Node's built-in WebSocket, which
@@ -41,9 +41,9 @@ npm start
 
 Then in the app: **Coach → AI** (or Profile → AI coach). Each question sends a short summary of your
 logs (weekly totals and averages, latest check-in; never individual workouts, meals, nights, notes or
-photos, see `src/lib/coachContext.ts`) to the coach server, which calls `claude-opus-5-5`
-with server-side refusal fallback enabled. Override with `COACH_MODEL` / `COACH_EFFORT`
-(default `medium`). If the server or key is missing, answers fall back to the rule-based coach
+photos, see `src/lib/coachContext.ts`) to the coach server, which calls the model set in
+`COACH_MODEL` (default `claude-sonnet-4-5`, which is retired: see "The coach model" in
+[DEPLOYMENT.md](DEPLOYMENT.md) before adding a key). If the server or key is missing, answers fall back to the rule-based coach
 and say so.
 
 ### Deploy to Vercel
@@ -95,7 +95,8 @@ community session and never deletes anything on the device.
 
 1. Create a Supabase project and run `supabase/schema.sql`, `supabase/storage.sql`, `supabase/photos.sql`,
    `supabase/social.sql`, `supabase/unblock.sql`, `supabase/push.sql`, `supabase/notifications.sql` and
-   `supabase/strava.sql` (in that order) in its SQL editor.
+   `supabase/strava.sql` (in that order) in its SQL editor. A project set up before 1.2 needs only
+   `supabase/forge-os-supabase-security-migration.sql`.
 2. Vercel environment: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Supabase → Project settings →
    API; the anon key is public by design, RLS enforces access). Redeploy: Vite bakes these in at build time.
 3. Supabase → Authentication → URL configuration: Site URL `https://forge-os-black.vercel.app`, and add
@@ -148,15 +149,14 @@ included.
 
 ---
 
-## Design: ChaiUI
+## Design: Athletic OS
 
-The interface follows the **ChaiUI** design system (the chaicode.com look), using the
-`chaiui` and `chaiui-review` guides in `design/`. Because this is a Tailwind 3 project,
-the theme is ported per `references/tailwind3.md`: ChaiUI tokens as CSS variables in
-`src/index.css` (dark by default, light via the half-circle switch), Manrope / Montserrat / Onest,
-warm hairline cards with no shadow, one solid asymmetric button per screen, outline status
-chips, neutral progress, and orange only in the logo, link hovers and the badge glint.
-Destructive actions use a ChaiUI confirm dialog that focuses the safe choice first.
+Since 1.2 the interface uses the **Athletic OS** look: a dark cockpit by default, a light mode, four
+accent styles, tokens in `src/index.css` and `tailwind.config.js`. Text uses the `--*-ink` tokens, which
+stay readable (4.5:1) on tinted surfaces; fills keep the bright ones. Controls smaller than 44 px get the
+`tap` class. The dark theme is the default, and fonts are Manrope, Montserrat and Onest. The earlier
+ChaiUI guides are kept in `design/` for reference.
+Destructive actions use a confirm dialog that focuses the safe choice first.
 
 ## What's inside (all working, offline)
 

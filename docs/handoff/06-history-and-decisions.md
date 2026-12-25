@@ -44,6 +44,12 @@ the code, and for him to be the only author. The history was rewritten so every 
 | `ddb04f6`, `0373f63` | **Database hardening** found while deploying to the real Supabase: revoke Supabase's default grants (signed-in users had a table-wide update right on `follows`, and anyone could probe blocks through `is_blocked_between`); the test shim now mirrors Supabase's defaults; RLS test 25; `touch_updated_at` search path pinned. Deployment notes. |
 | `4af3560` | Strava panel asks `/api/health` and says Strava isn't switched on instead of offering a button that can only fail. |
 
+### 1.2.0: Athletic OS and security hardening (25 Dec 2026)
+
+The new design, a hardened server and database rules, a Content-Security-Policy, an accessibility pass
+over every screen, and tests for all of it. The full list is in CHANGELOG.md. Existing Supabase projects
+need `supabase/forge-os-supabase-security-migration.sql`.
+
 ### Deployment work (16 Oct 2026)
 
 - Applied all 8 SQL files to the real Supabase project as migrations, then ran a rolled-back
@@ -95,8 +101,9 @@ the code, and for him to be the only author. The history was rewritten so every 
 - Every SQL file is additive and re-runnable (R10).
 - Revoke from `anon` **and** `authenticated` before granting (see
   [03](03-data-and-security.md#the-default-grants-lesson)).
-- No Content-Security-Policy yet: the coach server URL can be changed per device in Profile, so a
-  fixed `connect-src` would break that. Adding a CSP means fixing the server URL first.
+- The Content-Security-Policy (1.2) fixes which servers the app may contact: Supabase and
+  `https://forge-os-coach.onrender.com`. Another coach URL typed into Profile works only after it is
+  added to `connect-src` in `vercel.json`.
 
 **Smaller choices**
 - The notification centre and Strava callback reuse the community AuthGuard.

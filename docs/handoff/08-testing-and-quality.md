@@ -4,9 +4,9 @@
 
 | Suite | Count | Command | Needs |
 |---|---|---|---|
-| Unit and integration (Vitest) | **224 pass**, 14 skipped | `npx vitest run` | nothing (fake-indexeddb, fake Supabase) |
+| Unit and integration (Vitest) | **275 pass**, 14 skipped | `npx vitest run` | nothing (fake-indexeddb, fake Supabase) |
 | Community service against a real PostgREST | 14 (the skipped ones above) | `POSTGREST=/path/to/postgrest bash supabase/tests/api.sh` | Postgres server binaries, PostgREST v12 |
-| Row-level security on real Postgres | **25 scenarios** | `bash supabase/tests/run.sh` | Postgres server binaries (`initdb`, `pg_ctl`) |
+| Row-level security on real Postgres | **30 scenarios**, on a new and an upgraded database | `bash supabase/tests/run.sh` | Postgres server binaries (`initdb`, `pg_ctl`) |
 | Typecheck | | `npx tsc --noEmit` | |
 | Build and bundle size | main bundle about 108 KB, limit 150 KB | `npm run build` | |
 

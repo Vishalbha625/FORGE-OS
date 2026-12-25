@@ -48,7 +48,6 @@ Status: **Done** = built, tested and live. **Partial** = works with a stated gap
 - Route maps from GPS, shareable image cards.
 - Scheduled delivery of the weekly report.
 - Automatic Strava sync (manual only, by design, to protect Strava's app-wide rate limits).
-- A Content-Security-Policy header.
 - An in-repo end-to-end browser test suite (see [08](08-testing-and-quality.md#what-was-lost)).
 
 See [09-next-steps.md](09-next-steps.md) for the prioritised backlog.

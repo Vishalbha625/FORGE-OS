@@ -38,7 +38,7 @@
 | PWA | vite-plugin-pwa (Workbox); `public/push-handlers.js` added with `importScripts` |
 | Community backend | Supabase (Postgres 17, Auth, Storage) via `@supabase/supabase-js` 2 (own chunk) |
 | Server | Node 22 built-in `http`, no framework; `@anthropic-ai/sdk`, `@supabase/supabase-js`, `web-push` (server-only, in `server/package.json`) |
-| AI model | `claude-opus-5-5`, effort `medium` by default (`COACH_MODEL`, `COACH_EFFORT`) |
+| AI model | `claude-sonnet-4-5` by default (`COACH_MODEL`); retired, change it before adding a key (see DEPLOYMENT.md) |
 | Tests | Vitest 2 + fake-indexeddb; Postgres 16/17 for RLS tests; PostgREST 12 for integration tests |
 | Build | Vite 5, `tsc --noEmit`; main bundle about 108 KB (CI limit 150 KB) |
 | Hosting | Vercel (app), Render free plan (server), Supabase cloud |

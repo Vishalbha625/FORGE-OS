@@ -25,8 +25,7 @@ State below was last checked on **25 Dec 2026** unless marked otherwise.
 
 `vercel.json` rewrites every path except `/assets/*` and `/api/*` to `index.html`, caches hashed
 assets for a year, never caches `sw.js`, and sets `X-Content-Type-Options`, `Referrer-Policy`,
-`X-Frame-Options` and `Permissions-Policy`. There is no Content-Security-Policy (see
-[06](06-history-and-decisions.md#decisions-worth-knowing-and-why)).
+`X-Frame-Options`, `Permissions-Policy` and, from 1.2, a Content-Security-Policy.
 
 ## Render (the server)
 
